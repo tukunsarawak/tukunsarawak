@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>SAFIS</title>
+  <link rel="manifest" href="manifest.json">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="SAFIS">
+  <link rel="apple-touch-icon" href="ikon.png">
+  <link rel="icon" type="image/png" sizes="512x512" href="ikon.png">
+</head>
+<body style="font-family:sans-serif;text-align:center;padding:40px">
+  <img src="ikon.png" alt="SAFIS" width="200">
+  <p id="nota">Tambah halaman ini ke skrin utama telefon.</p>
+  <script>
+    var URL_LAMAN = "https://contoh.com"; // GANTI dengan alamat laman anda
+    // Dibuka dari ikon (Android/iPhone) atau pautan biasa
+    var dariIkon = navigator.standalone || matchMedia("(display-mode: standalone)").matches;
+    if (dariIkon || location.hash !== "#pasang") location.replace(URL_LAMAN);
+  </script>
+</body>
+</html>
