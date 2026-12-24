@@ -14,30 +14,23 @@
     body{margin:0;height:100vh;overflow:hidden;background:#fff;display:flex;align-items:center;justify-content:center;font-family:sans-serif}
     .laut{position:fixed;inset:0;background:linear-gradient(#4fc3f7,#0277bd 50%,#01325a);animation:naik 1.2s ease-in-out both}
     img{position:relative;width:220px;border-radius:32px;animation:muncul .8s 1.2s ease-out both,apung 1.5s 2s ease-in-out infinite}
-    .ikan{position:fixed;left:0;aspect-ratio:5/3;transform:translateX(110vw);animation:renang 2.3s linear both}
+    .ikan{position:fixed;left:0;bottom:22%;font-size:48px;transform:translateX(110vw);animation:renang 2.3s 1.2s linear both}
+    .ikan.dua{bottom:75%;font-size:36px;animation-delay:1.6s}
     #nota{position:fixed;bottom:16px;color:#fff;text-align:center}
     @keyframes naik{from{transform:translateY(100%)}to{transform:translateY(0)}}
     @keyframes muncul{from{opacity:0;transform:scale(.3)}to{opacity:1;transform:scale(1)}}
     @keyframes apung{50%{transform:translateY(-12px)}}
-    @keyframes renang{from{transform:translateX(110vw)}to{transform:translateX(-100px)}}
+    @keyframes renang{from{transform:translateX(110vw)}to{transform:translateX(-80px)}}
   </style>
 </head>
 <body>
   <div class="laut"></div>
-  <svg width="0" height="0" style="position:absolute"><symbol id="nemo" viewBox="0 0 100 60">
-    <g fill="#ff7a00" stroke="#222" stroke-width="2"><path d="M72 30L97 10Q91 30 97 50Z"/><path d="M36 13Q50 0 66 14Z"/><ellipse cx="43" cy="30" rx="39" ry="21"/></g>
-    <path d="M27 12Q37 30 27 48M52 10Q64 30 52 50M71 20V40" fill="none" stroke="#fff" stroke-width="8"/>
-    <circle cx="15" cy="25" r="4" fill="#111"/>
-  </symbol></svg>
-  <svg class="ikan" style="bottom:22%;width:80px;animation-delay:1.2s;animation-duration:2.4s"><use href="#nemo"/></svg>
-  <svg class="ikan" style="bottom:74%;width:56px;animation-delay:1.4s;animation-duration:2.2s"><use href="#nemo"/></svg>
-  <svg class="ikan" style="bottom:10%;width:48px;animation-delay:1.7s;animation-duration:2.0s"><use href="#nemo"/></svg>
-  <svg class="ikan" style="bottom:84%;width:72px;animation-delay:1.9s;animation-duration:1.9s"><use href="#nemo"/></svg>
-  <svg class="ikan" style="bottom:32%;width:40px;animation-delay:2.2s;animation-duration:1.6s"><use href="#nemo"/></svg>
   <img src="ikon.png" alt="SAFIS">
+  <div class="ikan">🐠</div>
+  <div class="ikan dua">🐟</div>
   <p id="nota"></p>
   <script>
-    var URL_LAMAN = ""https://script.google.com/macros/s/AKfycbwh0BrbnGCoqPgdW9Lx6OSZ1Kvn7djKtu9PJ5cUq7TPjaR7doAavmiwr42GUyEuPDpe/exec""; // GANTI dengan alamat laman anda
+    var URL_LAMAN = "https://script.google.com/macros/s/AKfycbwh0BrbnGCoqPgdW9Lx6OSZ1Kvn7djKtu9PJ5cUq7TPjaR7doAavmiwr42GUyEuPDpe/exec"; // GANTI dengan alamat laman anda
     var dariIkon = navigator.standalone || matchMedia("(display-mode: standalone)").matches;
     if (dariIkon || location.search === "?app=1") {
       setTimeout(function(){ location.replace(URL_LAMAN); }, 3800);
