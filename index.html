@@ -1,42 +1,1190 @@
 <!DOCTYPE html>
 <html lang="ms">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>SAFIS</title>
   <link rel="manifest" href="manifest.json">
-  <meta name="apple-mobile-web-app-capable" content="yes">
-  <meta name="mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-title" content="SAFIS">
+  <link rel="icon" href="ikon-192.png">
   <link rel="apple-touch-icon" href="ikon.png">
-  <link rel="icon" type="image/png" sizes="512x512" href="ikon.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Portal Tukun Tiruan Sarawak · JPLS</title>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
   <style>
-    body{margin:0;height:100vh;overflow:hidden;background:#fff;display:flex;align-items:center;justify-content:center;font-family:sans-serif}
-    .laut{position:fixed;inset:0;background:linear-gradient(#4fc3f7,#0277bd 50%,#01325a);animation:naik 1.2s ease-in-out both}
-    img{position:relative;width:220px;border-radius:32px;animation:muncul .8s 1.2s ease-out both,apung 1.5s 2s ease-in-out infinite}
-    .ikan{position:fixed;left:0;bottom:22%;font-size:48px;transform:translateX(110vw);animation:renang 2.3s 1.2s linear both}
-    .ikan.dua{bottom:75%;font-size:36px;animation-delay:1.6s}
-    #nota{position:fixed;bottom:16px;color:#fff;text-align:center}
-    @keyframes naik{from{transform:translateY(100%)}to{transform:translateY(0)}}
-    @keyframes muncul{from{opacity:0;transform:scale(.3)}to{opacity:1;transform:scale(1)}}
-    @keyframes apung{50%{transform:translateY(-12px)}}
-    @keyframes renang{from{transform:translateX(110vw)}to{transform:translateX(-80px)}}
+    :root{
+      --navy:#0a2540;--ocean:#125488;--teal:#0d9488;--emerald:#16a34a;--amber:#d97706;
+      --pale:#eef6fb;--ink:#1e293b;--muted:#64748b;--line:#dbe4ec;--bg:#f1f5f9;
+    }
+    *{box-sizing:border-box}
+    body{margin:0;font:15px 'Segoe UI',Arial,sans-serif;color:var(--ink);background:var(--bg);display:flex;flex-direction:column;min-height:100vh}
+    :focus-visible{outline:3px solid var(--amber);outline-offset:2px}
+
+    header{background:linear-gradient(120deg,#071e36 0%,#0e497a 55%,#136f99 100%);color:#fff;padding:18px max(18px,calc((100% - 1240px)/2));border-bottom:3px solid #0d9488}
+    .header-wrap{display:flex;align-items:center;gap:18px;flex-wrap:wrap}
+    .header-logos{display:flex;align-items:center;gap:10px}
+    .header-title{flex:1;min-width:250px}
+    .header-badge{display:inline-block;background:rgba(255,255,255,0.14);border:1px solid rgba(255,255,255,0.28);color:#e0f2fe;font-size:11px;font-weight:700;letter-spacing:0.6px;padding:3px 10px;border-radius:20px;margin-bottom:6px;text-transform:uppercase}
+    .header-logo{height:68px;width:auto;object-fit:contain;background:#fff;padding:6px 10px;border-radius:8px;box-shadow:0 3px 10px rgba(0,0,0,0.25)}
+    header h1{margin:0 0 4px;font-size:24px;letter-spacing:0.3px}
+    header p{margin:0;color:#d6ebf8;font-size:14px}
+
+    nav{background:#fff;border-bottom:1px solid var(--line);padding:10px max(18px,calc((100% - 1240px)/2));display:flex;gap:8px;flex-wrap:wrap;align-items:center;position:sticky;top:0;z-index:500;box-shadow:0 2px 8px rgba(10,37,64,0.04)}
+    button,.btn{border:0;border-radius:7px;padding:9px 14px;background:var(--navy);color:#fff;cursor:pointer;font-weight:600;font-size:13.5px;transition:all .15s ease}
+    button:hover{opacity:0.92}
+    button:disabled{opacity:0.55;cursor:not-allowed}
+    button.secondary{background:#eef3f8;color:var(--navy)}
+    button.secondary.nav-active{background:var(--ocean);color:#fff}
+    button.teal{background:var(--teal);color:#fff}
+    button.danger{background:#b91c1c}
+    .lang-switch{display:inline-flex;border:1px solid #cbd5e1;border-radius:7px;overflow:hidden}
+    .lang-switch button{border-radius:0;padding:7px 10px;font-size:12px;background:#fff;color:var(--navy)}
+    .lang-switch button.active{background:var(--navy);color:#fff}
+
+    main{max-width:1240px;width:100%;margin:22px auto;padding:0 16px;flex:1}
+    .panel{background:#fff;border:1px solid var(--line);border-radius:12px;padding:20px;margin-bottom:18px;box-shadow:0 3px 14px rgba(15,23,42,0.04)}
+    .panel-head{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:14px}
+    h2{font-size:18px;margin:0;color:var(--navy);display:flex;align-items:center;gap:8px}
+    .muted{color:var(--muted);font-size:13px}.hidden{display:none!important}
+
+    .hero-card{background:linear-gradient(135deg,#ffffff 0%,#f0f8ff 100%);border-left:5px solid var(--ocean);display:flex;justify-content:space-between;align-items:center;gap:18px;flex-wrap:wrap}
+    .hero-text{flex:1;min-width:260px}
+    .hero-text p{margin:6px 0 0;color:#334155;line-height:1.55;font-size:14px}
+    .hero-actions{display:flex;gap:8px;flex-wrap:wrap}
+
+    .dash-toolbar{background:#f8fafc;border:1px solid var(--line);border-radius:10px;padding:12px 14px;margin-bottom:18px;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+    .dash-toolbar-label{font-weight:700;font-size:13px;color:var(--navy);display:flex;align-items:center;gap:6px}
+    .dash-toolbar select{width:auto;min-width:170px;padding:7px 10px;font-size:13px}
+
+    .kpi-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin-bottom:18px}
+    .kpi-card{background:#fff;border:1px solid var(--line);border-radius:12px;padding:16px;display:flex;align-items:center;gap:14px;box-shadow:0 3px 12px rgba(15,23,42,0.03);border-top:4px solid var(--ocean)}
+    .kpi-card.k-teal{border-top-color:var(--teal)}
+    .kpi-card.k-emerald{border-top-color:var(--emerald)}
+    .kpi-card.k-amber{border-top-color:var(--amber)}
+    .kpi-icon{width:46px;height:46px;border-radius:10px;background:var(--pale);color:var(--ocean);display:flex;align-items:center;justify-content:center;flex-shrink:0}
+    .kpi-card.k-teal .kpi-icon{background:#ccfbf1;color:var(--teal)}
+    .kpi-card.k-emerald .kpi-icon{background:#dcfce7;color:var(--emerald)}
+    .kpi-card.k-amber .kpi-icon{background:#fef3c7;color:var(--amber)}
+    .kpi-info b{font-size:24px;display:block;color:var(--navy);line-height:1.15}
+    .kpi-info span{font-size:12.5px;color:var(--muted);font-weight:600}
+
+    .chart-grid-top{display:grid;grid-template-columns:1.45fr 1fr;gap:18px;margin-bottom:18px}
+    .chart-box{position:relative;height:290px;width:100%}
+    .chart-box-wide{position:relative;height:240px;width:100%}
+
+    .grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+    .grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+    label{display:block;font-size:13px;font-weight:700;margin:8px 0 5px}
+    input,select,textarea{width:100%;padding:10px;border:1px solid #cbd5e1;border-radius:7px;font:inherit;background:#fff}
+    textarea{min-height:90px;resize:vertical}
+    .actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+    #map{height:480px;border-radius:10px;border:1px solid var(--line);z-index:1}
+    .legend{display:flex;gap:14px;flex-wrap:wrap;margin:10px 0 12px;font-size:13px}
+    .dot{display:inline-block;width:11px;height:11px;border-radius:50%;margin-right:5px}
+    .tablewrap{overflow:auto}
+    table{width:100%;border-collapse:collapse;font-size:13px}
+    th,td{padding:10px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+    th{background:#f1f5f9;color:var(--navy);white-space:nowrap}
+    .notice{padding:11px 14px;border-radius:8px;background:#dcfce7;color:#166534;margin:10px 0;font-weight:600;border:1px solid #bbf7d0}
+    .error{background:#fee2e2;color:#991b1b;border-color:#fecaca}
+    .pill{font-size:11.5px;font-weight:700;background:#e2e8f0;color:#1e293b;padding:4px 9px;border-radius:30px;display:inline-block}
+    .pill.status-BAHARU{background:#dbeafe;color:#1e40af}
+    .pill.status-DISEMAK{background:#fef3c7;color:#92400e}
+    .pill.status-SELESAI{background:#dcfce7;color:#166534}
+    .thumb-link{color:var(--ocean);font-weight:600;text-decoration:none}
+    .thumb-link:hover{text-decoration:underline}
+    .right{margin-left:auto}
+    .preview{max-width:180px;max-height:140px;margin-top:8px;border-radius:6px;display:none}
+    .popup-img{width:100%;max-height:120px;object-fit:cover;border-radius:6px;margin:6px 0}
+
+    footer{background:#071e36;color:#dceaf2;padding:28px max(18px,calc((100% - 1240px)/2));margin-top:36px;font-size:13px;line-height:1.6;border-top:3px solid #0d9488}
+    .footer-grid{display:grid;grid-template-columns:1fr 1.4fr;gap:24px;padding-bottom:18px;border-bottom:1px solid rgba(255,255,255,0.15)}
+    footer h3{margin:0 0 8px;font-size:14.5px;color:#fff;text-transform:uppercase;letter-spacing:0.5px}
+    footer p{margin:0 0 6px}
+    .footer-copy{padding-top:14px;text-align:center;color:#9bb6c9;font-size:12px}
+
+    @media(max-width:920px){.kpi-grid{grid-template-columns:repeat(2,1fr)}.chart-grid-top{grid-template-columns:1fr}}
+    @media(max-width:650px){
+      .kpi-grid,.grid,.grid3,.footer-grid{grid-template-columns:1fr}
+      #map{height:380px}header h1{font-size:19px}.header-logo{height:52px}
+    }
+    @media(prefers-reduced-motion:reduce){*{transition:none!important}}
   </style>
 </head>
 <body>
-  <div class="laut"></div>
-  <img src="ikon.png" alt="SAFIS">
-  <div class="ikan">🐠</div>
-  <div class="ikan dua">🐟</div>
-  <p id="nota"></p>
-  <script>
-    var URL_LAMAN = "https://script.google.com/macros/s/AKfycbwh0BrbnGCoqPgdW9Lx6OSZ1Kvn7djKtu9PJ5cUq7TPjaR7doAavmiwr42GUyEuPDpe/exec"; // GANTI dengan alamat laman anda
-    var dariIkon = navigator.standalone || matchMedia("(display-mode: standalone)").matches;
-    if (dariIkon || location.search === "?app=1") {
-      setTimeout(function(){ location.replace(URL_LAMAN); }, 3800);
-    } else {
-      document.getElementById("nota").innerHTML = 'Tekan ⋮ &gt; Add to Home screen &gt; Install<br><br><a style="color:#fff;font-size:20px" href="' + URL_LAMAN + '">Buka laman</a>';
-    }
-  </script>
+<!-- ANIMASI PEMBUKAAN -->
+<style>
+  #splash{position:fixed;inset:0;z-index:99999;overflow:hidden;display:flex;align-items:center;justify-content:center;animation:sp-hilang .5s 3.5s forwards}
+  #splash .sp-laut{position:absolute;inset:0;background:linear-gradient(#4fc3f7,#0277bd 50%,#01325a);animation:sp-naik 1.2s ease-in-out both}
+  #splash img{position:relative;width:192px;border-radius:32px;animation:sp-muncul .8s 1.2s ease-out both}
+  #splash .sp-ikan{position:absolute;left:0;aspect-ratio:5/3;transform:translateX(110vw);animation:sp-renang linear both}
+  @keyframes sp-naik{from{transform:translateY(100%)}to{transform:translateY(0)}}
+  @keyframes sp-muncul{from{opacity:0;transform:scale(.3)}to{opacity:1;transform:scale(1)}}
+  @keyframes sp-renang{from{transform:translateX(110vw)}to{transform:translateX(-100px)}}
+  @keyframes sp-hilang{to{opacity:0;visibility:hidden}}
+</style>
+<div id="splash" aria-hidden="true">
+  <div class="sp-laut"></div>
+  <svg width="0" height="0" style="position:absolute"><symbol id="sp-nemo" viewBox="0 0 100 60">
+    <g fill="#ff7a00" stroke="#222" stroke-width="2"><path d="M72 30L97 10Q91 30 97 50Z"/><path d="M36 13Q50 0 66 14Z"/><ellipse cx="43" cy="30" rx="39" ry="21"/></g>
+    <path d="M27 12Q37 30 27 48M52 10Q64 30 52 50M71 20V40" fill="none" stroke="#fff" stroke-width="8"/>
+    <circle cx="15" cy="25" r="4" fill="#111"/>
+  </symbol></svg>
+  <svg class="sp-ikan" style="bottom:22%;width:80px;animation-delay:1.2s;animation-duration:2.4s"><use href="#sp-nemo"/></svg><svg class="sp-ikan" style="bottom:74%;width:56px;animation-delay:1.4s;animation-duration:2.2s"><use href="#sp-nemo"/></svg><svg class="sp-ikan" style="bottom:10%;width:48px;animation-delay:1.7s;animation-duration:2.0s"><use href="#sp-nemo"/></svg><svg class="sp-ikan" style="bottom:84%;width:72px;animation-delay:1.9s;animation-duration:1.9s"><use href="#sp-nemo"/></svg><svg class="sp-ikan" style="bottom:32%;width:40px;animation-delay:2.2s;animation-duration:1.6s"><use href="#sp-nemo"/></svg>
+  <img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAMAAAADACAIAAADdvvtQAAAWfmNhQlgAABZ+anVtYgAAAB5qdW1kYzJwYQARABCAAACqADibcQNjMnBhAAAAFlhqdW1iAAAAR2p1bWRjMm1hABEAEIAAAKoAOJtxA3VybjpjMnBhOmEyYWI2NmQ2LThlNjctNDQxYS05OGE1LWZkZGYwNjkyYjc4NgAAAAOTanVtYgAAAClqdW1kYzJhcwARABCAAACqADibcQNjMnBhLmFzc2VydGlvbnMAAAAAuGp1bWIAAABEanVtZGNib3IAEQAQgAAAqgA4m3ETYzJwYS5pbmdyZWRpZW50LnYzAAAAABhjMnNoaYlJCYBDF3vl+V+2SQ6YqwAAAGxjYm9yo2lkYzpmb3JtYXRpaW1hZ2UvcG5namluc3RhbmNlSUR4LHhtcDppaWQ6YjVmY2YzN2MtMzUyOC00MDQxLWEyOTUtMzFmNjdiYzk3NmNibHJlbGF0aW9uc2hpcGhwYXJlbnRPZgAAAeJqdW1iAAAAQWp1bWRjYm9yABEAEIAAAKoAOJtxE2MycGEuYWN0aW9ucy52MgAAAAAYYzJzaGrQROqJ31JLTcd4pULtQ4wAAAGZY2JvcqJnYWN0aW9uc4KiZmFjdGlvbmtjMnBhLm9wZW5lZGpwYXJhbWV0ZXJzoWtpbmdyZWRpZW50c4GiY3VybHgtc2VsZiNqdW1iZj1jMnBhLmFzc2VydGlvbnMvYzJwYS5pbmdyZWRpZW50LnYzZGhhc2hYIMq4+/wb4zs2CXhTUATLuYtyIpq9NCudF6akEv1oMdLupGZhY3Rpb254HWNvbS5hbnRocm9waWMuY2xhdWRlLnByb3ZpZGVkanBhcmFtZXRlcnOheB9jb20uYW50aHJvcGljLm9yaWdpbi1jb25maWRlbmNlZ3Vua25vd25rZGVzY3JpcHRpb254ZkNsYXVkZSBwcm92aWRlZCB0aGlzIGZpbGUgYXQgdGhlIHJlcXVlc3Qgb2YgYSB1c2VyIGFuZCBtYXkgaGF2ZSBjcmVhdGVkIG9yIG1vZGlmaWVkIHRoZSBmaWxlIGNvbnRlbnRzLm1zb2Z0d2FyZUFnZW50oWRuYW1lZkNsYXVkZXJhbGxBY3Rpb25zSW5jbHVkZWT1AAAAyGp1bWIAAABAanVtZGNib3IAEQAQgAAAqgA4m3ETYzJwYS5oYXNoLmRhdGEAAAAAGGMyc2itxxMITlaODVag2GmpPhvbAAAAgGNib3KlY2FsZ2ZzaGEyNTZjcGFkTQAAAAAAAAAAAAAAAABkaGFzaFggiDu/1Tbw4Bct8ZpUXncdQdpvoXRCX71yCXp4GkA2I0dkbmFtZW5qdW1iZiBtYW5pZmVzdGpleGNsdXNpb25zgaJlc3RhcnQYIWZsZW5ndGgZFooAAAI+anVtYgAAACdqdW1kYzJjbAARABCAAACqADibcQNjMnBhLmNsYWltLnYyAAAAAg9jYm9ypWNhbGdmc2hhMjU2aXNpZ25hdHVyZXhNc2VsZiNqdW1iZj0vYzJwYS91cm46YzJwYTphMmFiNjZkNi04ZTY3LTQ0MWEtOThhNS1mZGRmMDY5MmI3ODYvYzJwYS5zaWduYXR1cmVqaW5zdGFuY2VJRHgseG1wOmlpZDplOTAzNmJmMi03ZWI0LTQ4ZTctYmMzYi1lMzE3Y2ZmYWI1MThyY3JlYXRlZF9hc3NlcnRpb25zg6JjdXJseC1zZWxmI2p1bWJmPWMycGEuYXNzZXJ0aW9ucy9jMnBhLmluZ3JlZGllbnQudjNkaGFzaFggyrj7/BvjOzYJeFNQBMu5i3Iimr00K50XpqQS/Wgx0u6iY3VybHgqc2VsZiNqdW1iZj1jMnBhLmFzc2VydGlvbnMvYzJwYS5hY3Rpb25zLnYyZGhhc2hYIBoSt6BlrBogkSfJoHOUhLATlJ5s/AMXTZ/3+8zWMp4eomN1cmx4KXNlbGYjanVtYmY9YzJwYS5hc3NlcnRpb25zL2MycGEuaGFzaC5kYXRhZGhhc2hYIN45MAeSpRUMEXjwHr9xh6UPURVOyA0avJMcO73EPQd7dGNsYWltX2dlbmVyYXRvcl9pbmZvo2RuYW1lb0FudGhyb3BpYyBGaWxlc2d2ZXJzaW9uZTEuMC4wa3NwZWNWZXJzaW9uZTIuNC4wAAAQOGp1bWIAAAAoanVtZGMyY3MAEQAQgAAAqgA4m3EDYzJwYS5zaWduYXR1cmUAAAAQCGNib3LShFkCEqIBJhghWQIKMIICBjCCAY2gAwIBAgIUQOWgCu7COdC+uIP6BkIFPWdVEwAwCgYIKoZIzj0EAwMwSTEXMBUGA1UEChMOQW50aHJvcGljLCBQQkMxLjAsBgNVBAMTJUFudGhyb3BpYyBDb250ZW50IENyZWRlbnRpYWxzIFJvb3QgQ0EwHhcNMjYwODA3MTg0MzU2WhcNMjgwODA2MTk0MzU2WjBEMRcwFQYDVQQKEw5BbnRocm9waWMsIFBCQzEpMCcGA1UEAxMgQW50aHJvcGljIENsYXVkZSBDb250ZW50IFNpZ25pbmcwWTATBgcqhkjOPQIBBggqhkjOPQMBBwNCAASYegpry1AYBRTVNL1CpTlbROnY3dey+UrsF9C3phYrATN3ZHf93Mo8RQN0KOUuOn19P4oWNFWe5n2/She9N7eTo1gwVjAOBgNVHQ8BAf8EBAMCB4AwFQYDVR0lBA4wDAYKKwYBBAGD6F4CATAMBgNVHRMBAf8EAjAAMB8GA1UdIwQYMBaAFM5R4gSBTmRbI/jjxM+aPpzB11zCMAoGCCqGSM49BAMDA2cAMGQCMDFzHRSeAXrSy1WOzkbhPZ6Km2wGTmZ/2gK18k8BQGXyqz88Rdrz6CTX9flAnYNVxgIwcF9c3fVhqmJKpi+UhasNUMko69cyX6STPfta3Q8EjyzDjzoyrol46FP6VFHhvUcJoWNwYWRZDZ4AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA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" alt="SAFIS">
+</div>
+
+<header>
+  <div class="header-wrap">
+    <div class="header-logos">
+      <img src="https://lh3.googleusercontent.com/d/19d-SrRl8Nx4D388QJ2oOp3qPk0rItOZY" alt="Logo Jabatan Perikanan Malaysia" class="header-logo">
+      <img src="https://lh3.googleusercontent.com/d/18D6J_8YZFQdysT0NM1ky1CswhgN310wN" alt="Logo SAFIS" class="header-logo">
+    </div>
+    <div class="header-title">
+      <span class="header-badge" data-i18n="headerBadge">Sarawak Fisheries Information System</span>
+      <h1 data-i18n="headerTitle">PORTAL TUKUN TIRUAN SARAWAK</h1>
+      <p data-i18n="headerSub">Jabatan Perikanan Laut Sarawak</p>
+    </div>
+  </div>
+</header>
+
+<nav>
+  <button class="secondary nav-active" id="btnNavHome" onclick="showSection('home')" data-i18n="navHome">Papan Pemuka</button>
+  <button class="secondary" id="btnNavDirectory" onclick="showSection('directory')" data-i18n="navDirectory">Direktori Tukun</button>
+  <button class="secondary" id="btnNavFeedback" onclick="showSection('feedback')" data-i18n="navFeedback">Maklum Balas</button>
+  <button class="secondary" id="navAccount" onclick="showSection('account')">Log Masuk / Daftar</button>
+  <button class="secondary hidden" id="navAdmin" onclick="showSection('admin')" data-i18n="navAdmin">Panel Admin</button>
+  <div class="right" style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+    <span class="muted" id="userBadge"></span>
+    <div class="lang-switch" role="group" aria-label="Pilihan Bahasa / Language">
+      <button type="button" id="btnLangMs" class="active" onclick="setLang('ms')">BM</button>
+      <button type="button" id="btnLangEn" onclick="setLang('en')">EN</button>
+    </div>
+    <button class="danger hidden" id="logoutBtn" onclick="logout()" data-i18n="btnLogout">Log Keluar</button>
+  </div>
+</nav>
+
+<main>
+  <div id="message" role="status" aria-live="polite"></div>
+
+  <!-- ===== DASHBOARD ===== -->
+  <section id="home" class="section">
+    <div class="panel hero-card">
+      <div class="hero-text">
+        <h2 data-i18n="welcomeTitle">Pemuliharaan Ekosistem &amp; Sumber Perikanan Sarawak</h2>
+        <p data-i18n="welcomeDesc">Papan pemuka rasmi Jabatan Perikanan Laut Sarawak (JPLS) bagi memantau projek pembangunan tukun tiruan dari segi taburan tukun tiruan, perlindungan habitat marin, dan kelestarian sumber perikanan negeri. Terdapat dua kategori pembinaan tukun tiruan oleh Jabatan Perikanan Laut Sarawak iaitu kategori konservasi dan rekreasi. Bagi kategori rekreasi, orang awam boleh meneroka data lokasi secara terbuka atau log masuk untuk menghantar maklum balas semasa aktiviti memancing.</p>
+      </div>
+      <div class="hero-actions">
+        <button class="teal" onclick="scrollToMap()" data-i18n="btnExploreMap">Lihat Peta Interaktif</button>
+        <button class="secondary" onclick="showSection('directory')" data-i18n="btnOpenDir">Direktori Penuh</button>
+      </div>
+    </div>
+
+    <div class="dash-toolbar">
+      <span class="dash-toolbar-label">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"/></svg>
+        <span data-i18n="lblDashFilter">Tapis Paparan Dashboard:</span>
+      </span>
+      <select id="dashDistrict" onchange="updateDashboardVisuals()" aria-label="Daerah"></select>
+      <select id="dashYear" onchange="updateDashboardVisuals()" aria-label="Tahun"></select>
+      <button type="button" class="secondary" style="padding:7px 12px;font-size:12.5px" onclick="resetDashFilters()" data-i18n="btnResetFilter">Set Semula</button>
+      <span class="right muted" id="dashFilterSummary"></span>
+    </div>
+
+    <div class="muted" id="accessNote" style="margin:-6px 0 14px"></div>
+
+    <div class="kpi-grid">
+      <div class="kpi-card">
+        <div class="kpi-icon"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg></div>
+        <div class="kpi-info"><b id="statLocations">0</b><span data-i18n="statLoc">Tapak Tukun Aktif</span></div>
+      </div>
+      <div class="kpi-card k-teal">
+        <div class="kpi-icon"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></svg></div>
+        <div class="kpi-info"><b id="statUnits">0</b><span data-i18n="statUnit">Jumlah Modul / Unit</span></div>
+      </div>
+      <div class="kpi-card k-emerald">
+        <div class="kpi-icon"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg></div>
+        <div class="kpi-info"><b id="statArea">0</b><span data-i18n="statArea">Keluasan Habitat (m²)</span></div>
+      </div>
+      <div class="kpi-card k-amber">
+        <div class="kpi-icon"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg></div>
+        <div class="kpi-info"><b id="statDistricts">0</b><span data-i18n="statDist">Daerah Pesisir Terlibat</span></div>
+      </div>
+    </div>
+
+    <div class="chart-grid-top">
+      <div class="panel" style="margin-bottom:0">
+        <div class="panel-head"><h2 data-i18n="chartDistTitle">Taburan Unit Tukun Mengikut Daerah</h2></div>
+        <div class="chart-box"><canvas id="chartDistrict"></canvas></div>
+      </div>
+      <div class="panel" style="margin-bottom:0">
+        <div class="panel-head"><h2 data-i18n="chartTypeTitle">Komposisi Jenis Tukun Tiruan</h2></div>
+        <div class="chart-box"><canvas id="chartType"></canvas></div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-head">
+        <h2 data-i18n="chartYearTitle">Trend Penempatan Unit Tukun Mengikut Tahun</h2>
+        <span class="muted" data-i18n="chartYearSub">Rekod pembangunan habitat marin tahunan</span>
+      </div>
+      <div class="chart-box-wide"><canvas id="chartYear"></canvas></div>
+    </div>
+
+    <div class="grid" style="margin-bottom:18px">
+      <div class="panel" style="margin-bottom:0">
+        <div class="panel-head"><h2 data-i18n="chartFavTitle">Lokasi Kegemaran Pemancing</h2><span class="muted" id="fbStatSummary"></span></div>
+        <p class="muted" style="margin:-6px 0 10px" data-i18n="chartFavSub">Bilangan laporan memancing yang dihantar pengguna (10 teratas)</p>
+        <div class="chart-box"><canvas id="chartFav"></canvas></div>
+        <p class="muted hidden" id="favEmpty" data-i18n="noFbData">Belum ada data maklum balas memancing untuk paparan ini.</p>
+      </div>
+      <div class="panel" style="margin-bottom:0">
+        <div class="panel-head"><h2 data-i18n="chartWtTitle">Berat Hasil Tangkapan Mengikut Lokasi</h2></div>
+        <p class="muted" style="margin:-6px 0 10px" data-i18n="chartWtSub">Jumlah anggaran berat (kg) yang dilaporkan pengguna (10 teratas)</p>
+        <div class="chart-box"><canvas id="chartWeight"></canvas></div>
+        <p class="muted hidden" id="wtEmpty" data-i18n="noFbData">Belum ada data maklum balas memancing untuk paparan ini.</p>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-head">
+        <h2 data-i18n="chartMonthTitle">Trend Berat Hasil Tangkapan Bulanan</h2>
+        <span class="muted" data-i18n="chartMonthSub">12 bulan terkini mengikut tarikh maklum balas</span>
+      </div>
+      <div class="chart-box-wide"><canvas id="chartMonth"></canvas></div>
+      <p class="muted hidden" id="monthEmpty" data-i18n="noFbData">Belum ada data maklum balas memancing untuk paparan ini.</p>
+    </div>
+
+    <div class="panel" id="mapPanel">
+      <div class="panel-head">
+        <h2 data-i18n="mapTitle">Peta Taburan Lokasi Tukun Tiruan Sarawak</h2>
+        <span class="muted" data-i18n="mapHint">Klik penanda untuk maklumat terperinci atau tukar lapisan satelit di penjuru kanan peta</span>
+      </div>
+      <div class="legend" id="legend"></div>
+      <div id="map"></div>
+    </div>
+  </section>
+
+  <!-- ===== DIREKTORI ===== -->
+  <section id="directory" class="section hidden">
+    <div class="panel">
+      <h2 style="margin-bottom:14px" data-i18n="dirTitle">Direktori Lokasi Tukun</h2>
+      <div id="dirGate" class="hidden">
+        <p class="muted" data-i18n="dirGate">Sila log masuk untuk melihat direktori tukun.</p>
+        <div class="actions"><button onclick="showSection('account')" data-i18n="navAccountLoggedOut">Log Masuk / Daftar</button></div>
+      </div>
+      <div id="dirContent">
+      <div class="grid3">
+        <div><label for="searchText" data-i18n="lblSearchLoc">Carian lokasi</label><input id="searchText" data-i18n-ph="phSearchLoc" placeholder="Nama lokasi..." oninput="renderDirectory()"></div>
+        <div><label for="filterDistrict" data-i18n="lblDistrict">Daerah</label><select id="filterDistrict" onchange="renderDirectory()"></select></div>
+        <div><label for="filterType" data-i18n="lblReefType">Jenis tukun</label><select id="filterType" onchange="renderDirectory()"></select></div>
+      </div>
+      <div class="tablewrap" style="margin-top:14px">
+        <table>
+          <thead><tr>
+            <th data-i18n="thLoc">Lokasi</th><th data-i18n="thDist">Daerah</th><th data-i18n="thType">Jenis</th>
+            <th data-i18n="thYear">Tahun</th><th data-i18n="thUnit">Unit</th><th data-i18n="thCoord">Koordinat</th><th data-i18n="thMap">Peta</th>
+          </tr></thead>
+          <tbody id="directoryRows"></tbody>
+        </table>
+      </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== AKAUN ===== -->
+  <section id="account" class="section hidden">
+    <div class="grid" id="accountForms">
+      <div class="panel"><h2 style="margin-bottom:14px" data-i18n="loginTitle">Log Masuk</h2>
+        <label for="loginEmail" data-i18n="lblEmail">Alamat emel</label><input id="loginEmail" type="email" autocomplete="email">
+        <label for="loginPassword" data-i18n="lblPassword">Kata laluan</label><input id="loginPassword" type="password" autocomplete="current-password" onkeydown="if(event.key==='Enter')login()">
+        <div class="actions"><button id="btnLoginSubmit" onclick="login()" data-i18n="btnLogin">Log Masuk</button></div>
+        <p style="margin:12px 0 0"><a href="#" onclick="toggleForgot();return false" data-i18n="linkForgot">Lupa kata laluan?</a></p>
+      </div>
+      <div class="panel"><h2 style="margin-bottom:14px" data-i18n="regTitle">Pendaftaran Pengguna</h2>
+        <div id="regClosedNote" class="notice error hidden" role="alert"></div>
+        <label for="regName" data-i18n="lblFullName">Nama penuh</label><input id="regName" autocomplete="name">
+        <label for="regEmail" data-i18n="lblEmail">Alamat emel</label><input id="regEmail" type="email" autocomplete="email">
+        <label for="regPhone" data-i18n="lblPhone">No. telefon</label><input id="regPhone" type="tel" autocomplete="tel">
+        <label for="regNationalitySelect" data-i18n="lblNationality">Kewarganegaraan</label>
+        <select id="regNationalitySelect" onchange="toggleOtherNationality()">
+          <option value="Malaysia">Malaysia (Warganegara)</option>
+          <option value="Brunei">Brunei</option>
+          <option value="Indonesia">Indonesia</option>
+          <option value="Singapura">Singapura / Singapore</option>
+          <option value="Jepun">Jepun / Japan</option>
+          <option value="China">China</option>
+          <option value="Australia">Australia</option>
+          <option value="United Kingdom">United Kingdom</option>
+          <option value="Amerika Syarikat">Amerika Syarikat / USA</option>
+          <option value="LAIN" data-i18n="optOtherCountry">Lain-lain (Nyatakan negara)</option>
+        </select>
+        <div id="regNationalityOtherWrap" class="hidden">
+          <label for="regNationalityOther" data-i18n="lblSpecifyCountry">Nyatakan kewarganegaraan / negara</label>
+          <input id="regNationalityOther" data-i18n-ph="phSpecifyCountry" placeholder="Contoh: Thailand / Germany">
+        </div>
+        <label for="regPassword" data-i18n="lblRegPassword">Kata laluan (minimum 8 aksara)</label><input id="regPassword" type="password" autocomplete="new-password">
+        <div class="actions"><button id="btnRegSubmit" onclick="register()" data-i18n="btnRegister">Daftar Akaun</button></div>
+      </div>
+    </div>
+    <div class="panel hidden" id="forgotPanel">
+      <h2 style="margin-bottom:10px" data-i18n="forgotTitle">Tetapkan Semula Kata Laluan</h2>
+      <label for="fpEmail" data-i18n="lblEmail">Alamat emel</label><input id="fpEmail" type="email" autocomplete="email">
+      <div class="actions"><button id="btnFpSend" onclick="sendResetCode()" data-i18n="btnSendCode">Hantar Kod ke Emel</button></div>
+      <div id="fpStep2" class="hidden">
+        <label for="fpCode" data-i18n="lblResetCode">Kod pengesahan (6 digit)</label><input id="fpCode" inputmode="numeric" maxlength="6" autocomplete="one-time-code">
+        <label for="fpPass" data-i18n="lblNewPass">Kata laluan baharu (minimum 8 aksara)</label><input id="fpPass" type="password" autocomplete="new-password">
+        <label for="fpPass2" data-i18n="lblNewPass2">Sahkan kata laluan baharu</label><input id="fpPass2" type="password" autocomplete="new-password">
+        <div class="actions"><button id="btnFpReset" onclick="doReset()" data-i18n="btnResetPass">Tukar Kata Laluan</button></div>
+      </div>
+    </div>
+
+    <div class="panel hidden" id="accountInfo">
+      <h2 style="margin-bottom:10px" data-i18n="navAccountLoggedIn">Akaun</h2>
+      <p id="accountInfoText" style="margin:0 0 12px"></p>
+      <div class="actions"><button class="teal" onclick="showSection('feedback')" data-i18n="navFeedback">Maklum Balas</button></div>
+      <h3 style="margin:20px 0 6px;color:var(--navy)" data-i18n="changePassTitle">Tukar Kata Laluan</h3>
+      <div class="grid3">
+        <div><label for="cpOld" data-i18n="lblOldPass">Kata laluan semasa</label><input id="cpOld" type="password" autocomplete="current-password"></div>
+        <div><label for="cpNew" data-i18n="lblNewPass">Kata laluan baharu (minimum 8 aksara)</label><input id="cpNew" type="password" autocomplete="new-password"></div>
+        <div><label for="cpNew2" data-i18n="lblNewPass2">Sahkan kata laluan baharu</label><input id="cpNew2" type="password" autocomplete="new-password"></div>
+      </div>
+      <div class="actions"><button id="btnChangePass" onclick="uiChangePassword()" data-i18n="btnChangePass">Tukar Kata Laluan</button></div>
+    </div>
+  </section>
+
+  <!-- ===== MAKLUM BALAS ===== -->
+  <section id="feedback" class="section hidden">
+    <div class="panel">
+      <h2 style="margin-bottom:10px" data-i18n="fbTitle">Hantar Maklum Balas / Laporan</h2>
+      <p class="muted" id="feedbackGate" data-i18n="fbGate">Sila log masuk untuk menghantar maklum balas.</p>
+      <div id="feedbackForm" class="hidden">
+        <label for="feedbackReef" data-i18n="lblFbReef">Lokasi tukun (pilihan)</label>
+        <select id="feedbackReef" onchange="autofillReefCoords()"></select>
+
+        <label for="feedbackType" data-i18n="lblFbType">Jenis maklum balas</label>
+        <select id="feedbackType">
+          <option value="Keadaan tukun" data-i18n="fbOpt1">Keadaan tukun</option>
+          <option value="Memancing" data-i18n="fbOpt2" selected>Memancing</option>
+          <option value="Penemuan hidupan marin" data-i18n="fbOpt3">Penemuan hidupan marin</option>
+          <option value="Kerosakan / ancaman" data-i18n="fbOpt4">Kerosakan / ancaman</option>
+          <option value="Lain-lain" data-i18n="fbOpt5">Lain-lain</option>
+        </select>
+
+        <div class="grid">
+          <div>
+            <label for="feedbackDate" data-i18n="lblFbDate">Tarikh Maklum Balas / Kejadian</label>
+            <input id="feedbackDate" type="date">
+          </div>
+          <div>
+            <label for="feedbackWeight" data-i18n="lblFbWeight">Anggaran Berat Hasil Tangkapan (kg - pilihan)</label>
+            <input id="feedbackWeight" type="number" min="0" step="0.1" data-i18n-ph="phFbWeight" placeholder="Contoh: 12.5">
+          </div>
+        </div>
+
+        <label for="feedbackText" data-i18n="lblDesc">Keterangan</label>
+        <textarea id="feedbackText" data-i18n-ph="phFbText" placeholder="Nyatakan maklumat laporan..."></textarea>
+
+        <div class="grid">
+          <div><label for="feedbackLat" data-i18n="lblFbLat">Latitud (DMM, jika diketahui)</label><input id="feedbackLat" inputmode="text" placeholder="1° 35.123' N" oninput="coordHint('feedbackLat','feedbackLatHint',true)"><small class="muted" id="feedbackLatHint"></small></div>
+          <div><label for="feedbackLng" data-i18n="lblFbLng">Longitud (DMM, jika diketahui)</label><input id="feedbackLng" inputmode="text" placeholder="110° 20.456' E" oninput="coordHint('feedbackLng','feedbackLngHint',false)"><small class="muted" id="feedbackLngHint"></small></div>
+        </div>
+
+        <label for="feedbackImage" data-i18n="lblFbImg">Gambar (pilihan, maksimum 5 MB)</label>
+        <input id="feedbackImage" type="file" accept="image/png,image/jpeg,image/webp" onchange="previewImage('feedbackImage','feedbackPreview')">
+        <img id="feedbackPreview" class="preview" alt="">
+        <div class="actions"><button id="btnFbSubmit" onclick="submitFeedback()" data-i18n="btnSubmitFb">Hantar Maklum Balas</button></div>
+      </div>
+    </div>
+
+    <div class="panel hidden" id="myFeedbackPanel">
+      <h2 style="margin-bottom:14px" data-i18n="fbMyRecords">Rekod Maklum Balas Saya</h2>
+      <div class="tablewrap">
+        <table>
+          <thead><tr>
+            <th data-i18n="thDate">Tarikh Hantar</th><th data-i18n="thFbDate">Tarikh Maklum Balas</th><th data-i18n="thLoc">Lokasi</th>
+            <th data-i18n="thType">Jenis</th><th data-i18n="thWeight">Anggaran Berat (kg)</th><th data-i18n="thDesc">Keterangan</th>
+            <th data-i18n="thStatus">Status</th><th data-i18n="thAdminNote">Catatan Admin</th>
+          </tr></thead>
+          <tbody id="myFeedbackRows"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== ADMIN ===== -->
+  <section id="admin" class="section hidden">
+    <div class="panel">
+      <h2 style="margin-bottom:10px" data-i18n="admAddTitle">Tambah Rekod Tukun</h2>
+      <div class="grid3">
+        <div><label for="admName" data-i18n="lblLocName">Nama lokasi</label><input id="admName"></div>
+        <div><label for="admDistrict" data-i18n="lblDistrict">Daerah</label><input id="admDistrict"></div>
+        <div><label for="admType" data-i18n="lblReefType">Jenis tukun</label><select id="admType" onchange="syncAdminCategory()"></select></div>
+        <div><label for="admCategory" data-i18n="lblCategory">Kategori</label><input id="admCategory" readonly></div>
+        <div><label for="admYear" data-i18n="thYear">Tahun</label><input id="admYear" maxlength="4"></div>
+        <div><label for="admUnits" data-i18n="lblUnitCount">Jumlah unit</label><input id="admUnits" type="number" min="0"></div>
+        <div><label for="admLat" data-i18n="lblLat">Latitud (DMM)</label><input id="admLat" inputmode="text" placeholder="1° 35.123' N" oninput="coordHint('admLat','admLatHint',true)"><small class="muted" id="admLatHint"></small></div>
+        <div><label for="admLng" data-i18n="lblLng">Longitud (DMM)</label><input id="admLng" inputmode="text" placeholder="110° 20.456' E" oninput="coordHint('admLng','admLngHint',false)"><small class="muted" id="admLngHint"></small></div>
+        <div><label for="admArea" data-i18n="lblArea">Keluasan (m²)</label><input id="admArea" type="number" min="0" step="any"></div>
+        <div><label for="admDate" data-i18n="lblDeployDate">Tarikh penempatan</label><input id="admDate" type="date"></div>
+        <div><label for="admCost" data-i18n="lblCost">Kos (RM)</label><input id="admCost" type="number" min="0" step="any"></div>
+      </div>
+      <label for="admDesc" data-i18n="lblDesc">Keterangan</label><textarea id="admDesc"></textarea>
+      <label for="admImage" data-i18n="lblLocImg">Gambar lokasi (pilihan)</label>
+      <input id="admImage" type="file" accept="image/png,image/jpeg,image/webp" onchange="previewImage('admImage','admPreview')">
+      <img id="admPreview" class="preview" alt="">
+      <div class="actions"><button id="btnAdmSave" onclick="adminAddReef()" data-i18n="btnSaveReef">Simpan Rekod Tukun</button></div>
+    </div>
+
+    <div class="panel">
+      <h2 style="margin-bottom:10px" data-i18n="jenisTitle">Urus Jenis Tukun</h2>
+      <div class="grid3">
+        <div><label for="newJenis" data-i18n="lblNewJenis">Jenis tukun baharu</label><input id="newJenis" maxlength="80" placeholder="TUKUN ..."></div>
+        <div><label for="newJenisKat" data-i18n="lblCategory">Kategori</label>
+          <select id="newJenisKat"><option value="Rekreasi">Rekreasi</option><option value="Konservasi">Konservasi</option></select></div>
+      </div>
+      <div class="actions"><button id="btnJenisAdd" onclick="adminAddJenis()" data-i18n="btnAddJenis">Tambah Jenis</button></div>
+      <div class="tablewrap" style="margin-top:14px">
+        <table>
+          <thead><tr><th data-i18n="thType">Jenis</th><th data-i18n="lblCategory">Kategori</th><th data-i18n="thStatus">Status</th><th data-i18n="thAction">Tindakan</th></tr></thead>
+          <tbody id="jenisAdminRows"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="panel">
+      <h2 style="margin-bottom:10px" data-i18n="regAdminTitle">Pendaftaran Pengguna Baharu</h2>
+      <p id="regAdminStatus" style="margin:0 0 10px"></p>
+      <div class="grid3">
+        <div><label for="regQuota" data-i18n="lblQuota">Kuota pengguna aktif (0 = tiada had)</label><input id="regQuota" type="number" min="0" step="1"></div>
+      </div>
+      <div class="actions">
+        <button class="teal" id="btnRegOpen" onclick="adminSetRegistration('BUKA')" data-i18n="btnRegOpen">Buka Pendaftaran</button>
+        <button class="danger" id="btnRegClose" onclick="adminSetRegistration('TUTUP')" data-i18n="btnRegClose">Tutup Pendaftaran</button>
+        <button class="secondary" id="btnQuotaSave" onclick="adminSetRegistration(null)" data-i18n="btnSaveQuota">Simpan Kuota Sahaja</button>
+      </div>
+    </div>
+
+    <div class="panel">
+      <h2 style="margin-bottom:10px" data-i18n="roleTitle">Urus Peranan Pengguna</h2>
+      <div class="grid3">
+        <div><label for="roleEmail" data-i18n="lblEmail">Alamat emel</label><input id="roleEmail" type="email"></div>
+        <div><label for="roleValue" data-i18n="lblRole">Peranan</label>
+          <select id="roleValue">
+            <option value="PENGGUNA">PENGGUNA</option>
+            <option value="PEGAWAI">PEGAWAI</option>
+            <option value="PEGAWAI_DIBENARKAN">PEGAWAI_DIBENARKAN</option>
+            <option value="ADMIN">ADMIN</option>
+          </select></div>
+      </div>
+      <div class="actions"><button id="btnRoleSave" onclick="adminSetRole()" data-i18n="btnSetRole">Tetapkan Peranan</button></div>
+    </div>
+
+    <div class="panel">
+      <h2 style="margin-bottom:14px" data-i18n="admFbTitle">Pengurusan Maklum Balas</h2>
+      <div class="tablewrap">
+        <table>
+          <thead><tr>
+            <th data-i18n="thDate">Tarikh Hantar</th><th data-i18n="thUser">Pengguna</th><th data-i18n="thLoc">Lokasi</th>
+            <th data-i18n="thReport">Laporan</th><th data-i18n="thStatus">Status</th><th data-i18n="thNote">Catatan</th><th data-i18n="thAction">Tindakan</th>
+          </tr></thead>
+          <tbody id="adminFeedbackRows"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="footer-grid">
+    <div>
+      <h3 data-i18n="footerDept">Jabatan Perikanan Laut Sarawak</h3>
+      <p>Tingkat 15, Bangunan Sultan Iskandar</p>
+      <p>Jalan Simpang Tiga</p>
+      <p>Peti Surat 1375, 93728 Kuching</p>
+    </div>
+    <div>
+      <h3 data-i18n="footerDiscTitle">Penafian</h3>
+      <p data-i18n="footerDisc1"></p>
+      <p data-i18n="footerDisc2"></p>
+    </div>
+  </div>
+  <div class="footer-copy" data-i18n="footerCopy"></div>
+</footer>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+<script>
+const START_VIEW = (new URLSearchParams(location.search).get('view') || '').slice(0, 20);
+let TOKEN = '', LANG = 'ms';
+try { TOKEN = sessionStorage.getItem('portalToken') || ''; LANG = localStorage.getItem('portalLang') || 'ms'; } catch (e) {}
+let DIR_LOCKED = true;
+let REG = { buka: true, sebab: '' }, REG_ADMIN = null;
+let STATS = [], CHART_FAV = null, CHART_WT = null, CHART_MONTH = null;
+let ACCESS = { semua: false, koordinat: false };
+let USER = null, LOCATIONS = [], FEEDBACK = [], MAP = null, MARKER_LAYER = null;
+let CHART_DIST = null, CHART_TYPE = null, CHART_YEAR = null;
+let CURRENT_SECTION = 'home', ALL_DISTRICTS = [], ALL_TYPES = [], ALL_YEARS = [];
+
+const COLORS = {
+  'TUKUN REKREASI':'#16a34a','TUKUN REKREASI KARANG':'#65a30d','TUKUN PENGHALANG PUKAT TUNDA':'#125488',
+  'TUKUN DASAR LEMBUT':'#a16207','TUKUN KUBOID':'#0369a1','TUKUN KIUB':'#6d28d9','TUKUN LOBSTER (UKA)':'#d97706',
+  'TUKUN BEBOLA':'#0d9488','TUKUN VESEL':'#475569','TUKUN TAYAR':'#374151','TUKUN RIG TO REEF':'#be123c',
+  'TUKUN CULVERT PROKA':'#7c3aed','TUKUN JUVENIL':'#db2777','TUKUN PROKA':'#0f766e','TUKUN KUBOID JEVENIL PPT':'#c2410c'
+};
+let JENIS_LIST = [], JENIS_REKREASI = [], JENIS_ADMIN = [];
+const FALLBACK = ['#be123c','#0369a1','#a16207','#4d7c0f','#9333ea','#0f766e'];
+const typeColor = (t, i) => COLORS[String(t || '').toUpperCase().replace(/\s+/g, ' ').trim()] || FALLBACK[(i || 0) % FALLBACK.length];
+const STATUSES = ['BAHARU','DISEMAK','SELESAI'];
+
+/* ================= I18N ================= */
+const I18N = {
+  ms: {
+    headerBadge:'Sarawak Fisheries Information System', headerTitle:'PORTAL TUKUN TIRUAN SARAWAK', headerSub:'Jabatan Perikanan Laut Sarawak',
+    navHome:'Papan Pemuka', navDirectory:'Direktori Tukun', navFeedback:'Maklum Balas',
+    navAccountLoggedOut:'Log Masuk / Daftar', navAccountLoggedIn:'Akaun', navAdmin:'Panel Admin', btnLogout:'Log Keluar', loggedInAs:'Log masuk: ',
+    welcomeTitle:'Pemuliharaan Ekosistem & Sumber Perikanan Sarawak',
+    welcomeDesc:'Papan pemuka rasmi Jabatan Perikanan Laut Sarawak (JPLS) bagi memantau projek pembangunan tukun tiruan dari segi taburan tukun tiruan, perlindungan habitat marin, dan kelestarian sumber perikanan negeri. Terdapat dua kategori pembinaan tukun tiruan oleh Jabatan Perikanan Laut Sarawak iaitu kategori konservasi dan rekreasi. Bagi kategori rekreasi, orang awam boleh meneroka data lokasi secara terbuka atau log masuk untuk menghantar maklum balas semasa aktiviti memancing.',
+    btnExploreMap:'Lihat Peta Interaktif', btnOpenDir:'Direktori Penuh', lblDashFilter:'Tapis Paparan Dashboard:',
+    optAllDistricts:'Semua Daerah', optAllYears:'Semua Tahun', btnResetFilter:'Set Semula', showingRecords:'Memaparkan {n} daripada {total} lokasi',
+    statLoc:'Tapak Tukun Aktif', statUnit:'Jumlah Modul / Unit', statArea:'Keluasan Habitat (m²)', statDist:'Daerah Pesisir Terlibat',
+    chartDistTitle:'Taburan Unit Tukun Mengikut Daerah', chartTypeTitle:'Komposisi Jenis Tukun Tiruan',
+    chartYearTitle:'Trend Penempatan Unit Tukun Mengikut Tahun', chartYearSub:'Rekod pembangunan habitat marin tahunan', dsUnits:'Jumlah Unit',
+    mapTitle:'Peta Taburan Lokasi Tukun Tiruan Sarawak', mapHint:'Klik penanda untuk maklumat terperinci atau tukar lapisan satelit di penjuru kanan peta',
+    layerStreet:'Peta Jalan', layerSat:'Satelit',
+    dirTitle:'Direktori Lokasi Tukun', lblSearchLoc:'Carian lokasi', phSearchLoc:'Nama lokasi...', lblDistrict:'Daerah', lblReefType:'Jenis tukun', optAllTypes:'Semua jenis',
+    thLoc:'Lokasi', thDist:'Daerah', thType:'Jenis', thYear:'Tahun', thUnit:'Unit', thCoord:'Koordinat', thMap:'Peta', linkMap:'Peta', noRecords:'Tiada rekod ditemui.',
+    loginTitle:'Log Masuk', lblEmail:'Alamat emel', lblPassword:'Kata laluan', btnLogin:'Log Masuk',
+    regTitle:'Pendaftaran Pengguna', lblFullName:'Nama penuh', lblPhone:'No. telefon', lblNationality:'Kewarganegaraan',
+    optOtherCountry:'Lain-lain (Nyatakan negara)', lblSpecifyCountry:'Nyatakan kewarganegaraan / negara', phSpecifyCountry:'Contoh: Thailand / Germany',
+    lblRegPassword:'Kata laluan (minimum 8 aksara)', btnRegister:'Daftar Akaun',
+    fbTitle:'Hantar Maklum Balas / Laporan', fbGate:'Sila log masuk untuk menghantar maklum balas.', lblFbReef:'Lokasi tukun (pilihan)', optSelectReef:'Pilih lokasi jika berkaitan',
+    lblFbType:'Jenis maklum balas', fbOpt1:'Keadaan tukun', fbOpt2:'Memancing', fbOpt3:'Penemuan hidupan marin', fbOpt4:'Kerosakan / ancaman', fbOpt5:'Lain-lain',
+    lblFbDate:'Tarikh Maklum Balas / Kejadian', lblFbWeight:'Anggaran Berat Hasil Tangkapan (kg - pilihan)', phFbWeight:'Contoh: 12.5',
+    lblDesc:'Keterangan', phFbText:'Nyatakan maklumat laporan...', lblFbLat:'Latitud (DMM, jika diketahui)', lblFbLng:'Longitud (DMM, jika diketahui)',
+    lblFbImg:'Gambar (pilihan, maksimum 5 MB)', btnSubmitFb:'Hantar Maklum Balas', fbMyRecords:'Rekod Maklum Balas Saya',
+    thDate:'Tarikh Hantar', thFbDate:'Tarikh Maklum Balas', thWeight:'Anggaran Berat (kg)', thDesc:'Keterangan', thStatus:'Status', thAdminNote:'Catatan Admin',
+    admAddTitle:'Tambah Rekod Tukun', lblLocName:'Nama lokasi', lblCategory:'Kategori', lblUnitCount:'Jumlah unit', lblLat:'Latitud (DMM)', lblLng:'Longitud (DMM)',
+    lblArea:'Keluasan (m²)', lblDeployDate:'Tarikh penempatan', lblCost:'Kos (RM)', lblLocImg:'Gambar lokasi (pilihan)', btnSaveReef:'Simpan Rekod Tukun',
+    admFbTitle:'Pengurusan Maklum Balas', thUser:'Pengguna', thReport:'Laporan', thNote:'Catatan', thAction:'Tindakan', btnSave:'Simpan', viewImg:'Lihat Gambar',
+    sendFeedbackHere:'Hantar maklum balas', sending:'Sila tunggu…', loginRequired:'Sila log masuk terlebih dahulu.', emailSent:'Pautan borang maklum balas telah dihantar ke emel anda.',
+    geoFail:'Gagal memuatkan data. Cuba muat semula halaman.', maxImg:'Saiz gambar melebihi had 5 MB.', imgFail:'Gambar tidak dapat diproses.',
+    nationalityRequired:'Sila nyatakan kewarganegaraan anda.', accountInfo:'Anda log masuk sebagai {n} ({e}).',
+    footerDept:'Jabatan Perikanan Laut Sarawak', footerDiscTitle:'Penafian',
+    footerDisc1:'Kerajaan Malaysia dan Jabatan Perikanan Laut Sarawak tidak bertanggungjawab terhadap sebarang ketidaktetapan lokasi tukun, kehilangan atau kerosakan yang dialami kerana menggunakan maklumat dalam portal ini.',
+    footerDisc2:'Data koordinat dan maklumat lokasi tukun tiruan yang dipaparkan adalah untuk tujuan rujukan awam serta pemantauan perikanan. Pelaut dan pengguna perairan dinasihatkan sentiasa mematuhi peraturan keselamatan pelayaran yang berkuat kuasa.',
+    footerCopy:'© 2026 Jabatan Perikanan Laut Sarawak · Hak Cipta Terpelihara',
+    accessRestricted:'Paparan dihadkan kepada tukun kategori Rekreasi. Pegawai yang dibenarkan boleh melihat semua kategori selepas log masuk.',
+    accessAll:'Anda mempunyai akses kepada semua kategori tukun. Koordinat tukun konservasi hanya dipaparkan kepada peranan yang dibenarkan.',
+    coordRestricted:'Koordinat terhad', coordInvalid:'Format tidak sah. Contoh: 1° 35.123\' N', roleTitle:'Urus Peranan Pengguna', lblRole:'Peranan', btnSetRole:'Tetapkan Peranan',
+    jenisTitle:'Urus Jenis Tukun', lblNewJenis:'Jenis tukun baharu', btnAddJenis:'Tambah Jenis',
+    linkForgot:'Lupa kata laluan?', forgotTitle:'Tetapkan Semula Kata Laluan', btnSendCode:'Hantar Kod ke Emel', lblResetCode:'Kod pengesahan (6 digit)',
+    lblNewPass:'Kata laluan baharu (minimum 8 aksara)', lblNewPass2:'Sahkan kata laluan baharu', btnResetPass:'Tukar Kata Laluan', passMismatch:'Kata laluan baharu tidak sepadan.',
+    changePassTitle:'Tukar Kata Laluan', lblOldPass:'Kata laluan semasa', btnChangePass:'Tukar Kata Laluan',
+    regClosedManual:'Pendaftaran pengguna baharu ditutup buat sementara waktu.', regClosedFull:'Kuota pengguna telah penuh. Pendaftaran ditutup.',
+    regAdminTitle:'Pendaftaran Pengguna Baharu', lblQuota:'Kuota pengguna aktif (0 = tiada had)', btnRegOpen:'Buka Pendaftaran', btnRegClose:'Tutup Pendaftaran', btnSaveQuota:'Simpan Kuota Sahaja',
+    regStatusLine:'Status: {s} · Pengguna aktif (selain Admin): {n} / {k}', quotaNone:'tiada had',
+    dirGate:'Sila log masuk untuk melihat direktori tukun.', dirLoginHint:'Log masuk untuk melihat nama lokasi dan direktori penuh.',
+    chartFavTitle:'Lokasi Kegemaran Pemancing', chartFavSub:'Bilangan laporan memancing yang dihantar pengguna (10 teratas)',
+    chartWtTitle:'Berat Hasil Tangkapan Mengikut Lokasi', chartWtSub:'Jumlah anggaran berat (kg) yang dilaporkan pengguna (10 teratas)',
+    chartMonthTitle:'Trend Berat Hasil Tangkapan Bulanan', chartMonthSub:'12 bulan terkini mengikut tarikh maklum balas',
+    dsReports:'Bilangan Laporan', dsWeight:'Berat (kg)', noFbData:'Belum ada data maklum balas memancing untuk paparan ini.', statSummary:'{n} laporan · {kg} kg'
+  },
+  en: {
+    headerBadge:'Sarawak Fisheries Information System', headerTitle:'SARAWAK ARTIFICIAL REEF PORTAL', headerSub:'Department of Marine Fisheries Sarawak (JPLS)',
+    navHome:'Dashboard', navDirectory:'Reef Directory', navFeedback:'Feedback',
+    navAccountLoggedOut:'Login / Register', navAccountLoggedIn:'Account', navAdmin:'Admin Panel', btnLogout:'Logout', loggedInAs:'Logged in: ',
+    welcomeTitle:'Marine Ecosystem Conservation & Sarawak Fisheries Resources',
+    welcomeDesc:'The official dashboard of the Sarawak Marine Fisheries Department (JPLS) is designed to monitor artificial reef development projects, covering the distribution of artificial reefs, the protection of marine habitats, and the sustainability of the state’s fisheries resources. The Sarawak Marine Fisheries Department classifies artificial reef construction into two categories: conservation and recreation. For the recreation category, the public can openly explore location data or log in to provide feedback during fishing activities.',
+    btnExploreMap:'Explore Interactive Map', btnOpenDir:'Full Directory', lblDashFilter:'Filter Dashboard View:',
+    optAllDistricts:'All Districts', optAllYears:'All Years', btnResetFilter:'Reset', showingRecords:'Showing {n} of {total} locations',
+    statLoc:'Active Reef Sites', statUnit:'Total Modules / Units', statArea:'Habitat Area (m²)', statDist:'Coastal Districts Involved',
+    chartDistTitle:'Reef Unit Distribution by District', chartTypeTitle:'Artificial Reef Type Composition',
+    chartYearTitle:'Annual Reef Unit Deployment Trend', chartYearSub:'Yearly marine habitat development records', dsUnits:'Total Units',
+    mapTitle:'Sarawak Artificial Reef Distribution Map', mapHint:'Click a marker for details or switch satellite layer at the top-right corner',
+    layerStreet:'Street Map', layerSat:'Satellite',
+    dirTitle:'Artificial Reef Directory', lblSearchLoc:'Search location', phSearchLoc:'Location name...', lblDistrict:'District', lblReefType:'Reef type', optAllTypes:'All types',
+    thLoc:'Location', thDist:'District', thType:'Type', thYear:'Year', thUnit:'Units', thCoord:'Coordinates', thMap:'Map', linkMap:'Map', noRecords:'No records found.',
+    loginTitle:'User Login', lblEmail:'Email address', lblPassword:'Password', btnLogin:'Login',
+    regTitle:'User Registration', lblFullName:'Full name', lblPhone:'Phone number', lblNationality:'Nationality',
+    optOtherCountry:'Other (Specify country)', lblSpecifyCountry:'Specify nationality / country', phSpecifyCountry:'Example: Thailand / Germany',
+    lblRegPassword:'Password (minimum 8 characters)', btnRegister:'Register Account',
+    fbTitle:'Submit Feedback / Field Report', fbGate:'Please log in to submit feedback.', lblFbReef:'Reef location (optional)', optSelectReef:'Select location if applicable',
+    lblFbType:'Feedback type', fbOpt1:'Reef condition', fbOpt2:'Fishing', fbOpt3:'Marine life sighting', fbOpt4:'Damage / threat', fbOpt5:'Others',
+    lblFbDate:'Feedback / Incident Date', lblFbWeight:'Estimated Catch Weight (kg - optional)', phFbWeight:'Example: 12.5',
+    lblDesc:'Description', phFbText:'Provide report details...', lblFbLat:'Latitude (DMM, if known)', lblFbLng:'Longitude (DMM, if known)',
+    lblFbImg:'Photo (optional, max 5 MB)', btnSubmitFb:'Submit Feedback', fbMyRecords:'My Feedback Records',
+    thDate:'Submitted Date', thFbDate:'Feedback Date', thWeight:'Est. Weight (kg)', thDesc:'Description', thStatus:'Status', thAdminNote:'Admin Notes',
+    admAddTitle:'Add Artificial Reef Record', lblLocName:'Location name', lblCategory:'Category', lblUnitCount:'Number of units', lblLat:'Latitude (DMM)', lblLng:'Longitude (DMM)',
+    lblArea:'Area (m²)', lblDeployDate:'Deployment date', lblCost:'Cost (RM)', lblLocImg:'Location photo (optional)', btnSaveReef:'Save Reef Record',
+    admFbTitle:'Feedback Management', thUser:'User', thReport:'Report', thNote:'Notes', thAction:'Action', btnSave:'Save', viewImg:'View Photo',
+    sendFeedbackHere:'Send feedback', sending:'Please wait…', loginRequired:'Please log in first.', emailSent:'A link to the feedback form has been emailed to you.',
+    geoFail:'Failed to load data. Please refresh the page.', maxImg:'Image size exceeds the 5 MB limit.', imgFail:'The image could not be processed.',
+    nationalityRequired:'Please specify your nationality.', accountInfo:'You are logged in as {n} ({e}).',
+    footerDept:'Department of Marine Fisheries Sarawak', footerDiscTitle:'Disclaimer',
+    footerDisc1:'The Government of Malaysia and the Department of Marine Fisheries Sarawak shall not be liable for any inaccuracy of reef locations, loss, or damage incurred from using information in this portal.',
+    footerDisc2:'Coordinates and artificial reef information shown are for public reference and fisheries monitoring only. Mariners and water users are advised to comply with all applicable navigation safety regulations.',
+    footerCopy:'© 2026 Department of Marine Fisheries Sarawak · All Rights Reserved',
+    accessRestricted:'Showing Recreational reefs only. Authorised officers can view all categories after logging in.',
+    accessAll:'You have access to all reef categories. Conservation reef coordinates are shown only to permitted roles.',
+    coordRestricted:'Coordinates restricted', coordInvalid:'Invalid format. Example: 1° 35.123\' N', roleTitle:'Manage User Roles', lblRole:'Role', btnSetRole:'Set Role',
+    jenisTitle:'Manage Reef Types', lblNewJenis:'New reef type', btnAddJenis:'Add Type',
+    linkForgot:'Forgot password?', forgotTitle:'Reset Password', btnSendCode:'Send Code to Email', lblResetCode:'Verification code (6 digits)',
+    lblNewPass:'New password (minimum 8 characters)', lblNewPass2:'Confirm new password', btnResetPass:'Change Password', passMismatch:'The new passwords do not match.',
+    changePassTitle:'Change Password', lblOldPass:'Current password', btnChangePass:'Change Password',
+    regClosedManual:'New user registration is temporarily closed.', regClosedFull:'The user quota is full. Registration is closed.',
+    regAdminTitle:'New User Registration', lblQuota:'Active user quota (0 = no limit)', btnRegOpen:'Open Registration', btnRegClose:'Close Registration', btnSaveQuota:'Save Quota Only',
+    regStatusLine:'Status: {s} · Active users (excluding Admin): {n} / {k}', quotaNone:'no limit',
+    dirGate:'Please log in to view the reef directory.', dirLoginHint:'Log in to see location names and the full directory.',
+    chartFavTitle:'Anglers\' Favourite Locations', chartFavSub:'Number of fishing reports submitted by users (top 10)',
+    chartWtTitle:'Catch Weight by Location', chartWtSub:'Total estimated weight (kg) reported by users (top 10)',
+    chartMonthTitle:'Monthly Catch Weight Trend', chartMonthSub:'Latest 12 months by feedback date',
+    dsReports:'Reports', dsWeight:'Weight (kg)', noFbData:'No fishing feedback data yet for this view.', statSummary:'{n} reports · {kg} kg'
+  }
+};
+const t = k => (I18N[LANG] && I18N[LANG][k]) || I18N.ms[k] || k;
+
+function applyI18n() {
+  document.documentElement.lang = LANG;
+  document.querySelectorAll('[data-i18n]').forEach(el => { el.textContent = t(el.dataset.i18n); });
+  document.querySelectorAll('[data-i18n-ph]').forEach(el => { el.placeholder = t(el.dataset.i18nPh); });
+  document.title = t('headerTitle') + ' · JPLS';
+  $('btnLangMs').classList.toggle('active', LANG === 'ms');
+  $('btnLangEn').classList.toggle('active', LANG === 'en');
+  refreshAccountUi();
+}
+function setLang(l) {
+  LANG = l; try { localStorage.setItem('portalLang', l); } catch (e) {}
+  applyI18n(); populateFilters(); renderAll();
+}
+
+/* ================= UTIL ================= */
+function $(id) { return document.getElementById(id); }
+function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+function safeUrl(u) { return /^https:\/\//.test(u || '') ? u : ''; }
+function fmt(n) { return Number(n || 0).toLocaleString(LANG === 'ms' ? 'ms-MY' : 'en-GB'); }
+/* ---- Koordinat: DMM <-> DD ---- */
+function parseCoord(v, isLat) {
+  if (v === '' || v == null) return '';
+  let s = String(v).trim().toUpperCase().replace(/,/g, '.');
+  if (!s) return '';
+  const hem = s.match(/[NSEW]/g) || [];
+  if (hem.length > 1) return NaN;
+  if (hem.length === 1 && (isLat ? !/[NS]/.test(hem[0]) : !/[EW]/.test(hem[0]))) return NaN;
+  if (/[^0-9.\s°'"′″NSEW\-+º˚]/.test(s)) return NaN;
+  const sign = (hem[0] === 'S' || hem[0] === 'W' || /^\s*-/.test(s)) ? -1 : 1;
+  const nums = s.match(/\d+(?:\.\d+)?|\.\d+/g);
+  if (!nums || nums.length > 3) return NaN;
+  const deg = Number(nums[0]), min = nums.length > 1 ? Number(nums[1]) : 0, sec = nums.length > 2 ? Number(nums[2]) : 0;
+  if (min >= 60 || sec >= 60) return NaN;
+  if (nums.length > 1 && deg !== Math.floor(deg)) return NaN;
+  if (nums.length > 2 && min !== Math.floor(min)) return NaN;
+  const dd = sign * (deg + min / 60 + sec / 3600);
+  if (Math.abs(dd) > (isLat ? 90 : 180)) return NaN;
+  return Math.round(dd * 1e7) / 1e7;
+}
+function fmtDMM(dd, isLat) {
+  const hem = isLat ? (dd >= 0 ? 'N' : 'S') : (dd >= 0 ? 'E' : 'W');
+  const a = Math.abs(dd); let d = Math.floor(a), m = Math.round((a - d) * 60 * 1000) / 1000;
+  if (m >= 60) { d += 1; m = 0; }
+  return d + '° ' + m.toFixed(3) + "' " + hem;
+}
+function coordHint(inputId, hintId, isLat) {
+  const v = $(inputId).value, n = parseCoord(v, isLat), el = $(hintId);
+  if (v.trim() === '') { el.textContent = ''; el.style.color = ''; }
+  else if (Number.isNaN(n)) { el.textContent = t('coordInvalid'); el.style.color = '#b91c1c'; }
+  else { el.textContent = '= ' + n.toFixed(6) + '°'; el.style.color = ''; }
+}
+
+function toNum(v) { const n = parseFloat(String(v).replace(/,/g, '')); return Number.isFinite(n) ? n : 0; }
+
+// GANTI dengan pautan /exec daripada deployment Apps Script anda
+const API_URL = 'https://script.google.com/macros/s/AKfycbz0VbaRVPU1LTsgat4IOe6rgGc--NSPMmFSkbTV_qyoIkeJTrzN6cvXq8t2gn0GC81KtA/exec';
+
+async function api(fn, ...args) {
+  let out;
+  try {
+    const r = await fetch(API_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ fn, args }) });
+    out = await r.json();
+  } catch (e) {
+    throw new Error('Tidak dapat hubungi pelayan. / Cannot reach the server.');
+  }
+  if (!out.ok) throw new Error(String(out.error).replace(/^Error:\s*/, ''));
+  return out.data;
+}
+
+let msgTimer = null;
+function message(text, isError) {
+  const box = $('message');
+  box.innerHTML = '<div class="notice' + (isError ? ' error' : '') + '">' + esc(text) + '</div>';
+  clearTimeout(msgTimer);
+  msgTimer = setTimeout(() => { box.innerHTML = ''; }, 8000);
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+function setBusy(id, on) { const b = $(id); if (b) b.disabled = on; }
+
+function readImage(inputId) {
+  return new Promise((resolve, reject) => {
+    const f = $(inputId).files[0];
+    if (!f) return resolve('');
+    if (f.size > 5 * 1024 * 1024 * 3) return reject(new Error(t('maxImg')));
+    const fr = new FileReader();
+    fr.onerror = () => reject(new Error(t('imgFail')));
+    fr.onload = () => {
+      const img = new Image();
+      img.onerror = () => reject(new Error(t('imgFail')));
+      img.onload = () => {
+        const r = Math.min(1, 1280 / Math.max(img.width, img.height));
+        const c = document.createElement('canvas');
+        c.width = Math.round(img.width * r); c.height = Math.round(img.height * r);
+        c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+        resolve(c.toDataURL('image/jpeg', 0.82));
+      };
+      img.src = fr.result;
+    };
+    fr.readAsDataURL(f);
+  });
+}
+function previewImage(inputId, imgId) {
+  const f = $(inputId).files[0], img = $(imgId);
+  if (!f) { img.style.display = 'none'; return; }
+  img.src = URL.createObjectURL(f); img.style.display = 'block';
+}
+
+/* ================= NAVIGASI ================= */
+function showSection(name) {
+  CURRENT_SECTION = name;
+  document.querySelectorAll('.section').forEach(s => s.classList.toggle('hidden', s.id !== name));
+  const map = { home:'btnNavHome', directory:'btnNavDirectory', feedback:'btnNavFeedback', account:'navAccount', admin:'navAdmin' };
+  Object.keys(map).forEach(k => $(map[k]).classList.toggle('nav-active', k === name));
+  if (name === 'home' && MAP) setTimeout(() => MAP.invalidateSize(), 80);
+  window.scrollTo({ top: 0 });
+}
+function scrollToMap() { showSection('home'); setTimeout(() => $('mapPanel').scrollIntoView({ behavior: 'smooth' }), 100); }
+
+function refreshAccountUi() {
+  const logged = !!USER;
+  $('navAccount').textContent = logged ? t('navAccountLoggedIn') : t('navAccountLoggedOut');
+  $('logoutBtn').classList.toggle('hidden', !logged);
+  $('navAdmin').classList.toggle('hidden', !(logged && USER.peranan === 'ADMIN'));
+  $('userBadge').textContent = logged ? t('loggedInAs') + USER.nama : '';
+  $('accountForms').classList.toggle('hidden', logged);
+  $('accountInfo').classList.toggle('hidden', !logged);
+  if (logged) $('forgotPanel').classList.add('hidden');
+  $('dirGate').classList.toggle('hidden', !DIR_LOCKED);
+  $('dirContent').classList.toggle('hidden', DIR_LOCKED);
+  if (logged) $('accountInfoText').textContent = t('accountInfo').replace('{n}', USER.nama).replace('{e}', USER.emel);
+  $('feedbackGate').classList.toggle('hidden', logged);
+  $('feedbackForm').classList.toggle('hidden', !logged);
+  $('myFeedbackPanel').classList.toggle('hidden', !logged);
+}
+
+/* ================= AKAUN ================= */
+function toggleOtherNationality() {
+  $('regNationalityOtherWrap').classList.toggle('hidden', $('regNationalitySelect').value !== 'LAIN');
+}
+
+async function register() {
+  let nat = $('regNationalitySelect').value;
+  if (nat === 'LAIN') nat = $('regNationalityOther').value.trim();
+  if (!nat) return message(t('nationalityRequired'), true);
+  setBusy('btnRegSubmit', true);
+  try {
+    const r = await api('registerUser', {
+      nama: $('regName').value, emel: $('regEmail').value, telefon: $('regPhone').value,
+      kewarganegaraan: nat, kataLaluan: $('regPassword').value
+    });
+    message(r.message);
+    $('loginEmail').value = $('regEmail').value;
+    ['regName','regEmail','regPhone','regPassword','regNationalityOther'].forEach(id => $(id).value = '');
+    $('regNationalitySelect').value = 'Malaysia'; toggleOtherNationality();
+  } catch (e) { message(e.message, true); }
+  setBusy('btnRegSubmit', false);
+}
+
+async function login() {
+  setBusy('btnLoginSubmit', true);
+  try {
+    const r = await api('loginUser', { emel: $('loginEmail').value, kataLaluan: $('loginPassword').value });
+    TOKEN = r.token; try { sessionStorage.setItem('portalToken', TOKEN); } catch (e) {}
+    $('loginPassword').value = '';
+    await loadData();
+    showSection(START_VIEW === 'feedback' ? 'feedback' : 'home');
+    api('emailFeedbackLink', TOKEN).then(x => { if (x && x.sent) message(t('emailSent')); }).catch(() => {});
+  } catch (e) { message(e.message, true); }
+  setBusy('btnLoginSubmit', false);
+}
+
+function toggleForgot() {
+  $('forgotPanel').classList.toggle('hidden');
+  if (!$('forgotPanel').classList.contains('hidden')) { $('fpEmail').value = $('loginEmail').value; $('fpEmail').focus(); }
+}
+
+async function sendResetCode() {
+  setBusy('btnFpSend', true);
+  try {
+    const r = await api('requestPasswordReset', { emel: $('fpEmail').value });
+    message(r.message); $('fpStep2').classList.remove('hidden'); $('fpCode').focus();
+  } catch (e) { message(e.message, true); }
+  setBusy('btnFpSend', false);
+}
+
+async function doReset() {
+  if ($('fpPass').value !== $('fpPass2').value) return message(t('passMismatch'), true);
+  setBusy('btnFpReset', true);
+  try {
+    const r = await api('resetPassword', { emel: $('fpEmail').value, kod: $('fpCode').value, kataLaluanBaru: $('fpPass').value });
+    message(r.message);
+    $('loginEmail').value = $('fpEmail').value;
+    ['fpCode', 'fpPass', 'fpPass2'].forEach(id => $(id).value = '');
+    $('fpStep2').classList.add('hidden'); $('forgotPanel').classList.add('hidden');
+  } catch (e) { message(e.message, true); }
+  setBusy('btnFpReset', false);
+}
+
+async function uiChangePassword() {
+  if ($('cpNew').value !== $('cpNew2').value) return message(t('passMismatch'), true);
+  setBusy('btnChangePass', true);
+  try {
+    const r = await api('changePassword', TOKEN, { lama: $('cpOld').value, baru: $('cpNew').value });
+    ['cpOld', 'cpNew', 'cpNew2'].forEach(id => $(id).value = '');
+    await logout(); message(r.message);
+  } catch (e) { message(e.message, true); }
+  setBusy('btnChangePass', false);
+}
+
+function applyRegState() {
+  const open = REG.buka !== false;
+  $('regClosedNote').classList.toggle('hidden', open);
+  if (!open) $('regClosedNote').textContent = t(REG.sebab === 'PENUH' ? 'regClosedFull' : 'regClosedManual');
+  ['regName','regEmail','regPhone','regNationalitySelect','regNationalityOther','regPassword','btnRegSubmit'].forEach(id => { $(id).disabled = !open; });
+}
+
+function renderRegAdmin() {
+  if (!USER || USER.peranan !== 'ADMIN' || !REG_ADMIN) { $('regAdminStatus').textContent = ''; return; }
+  const s = REG_ADMIN;
+  const state = !s.buka ? (s.manual === 'TUTUP' ? 'TUTUP' : 'PENUH') : 'BUKA';
+  $('regAdminStatus').innerHTML = esc(t('regStatusLine').replace('{s}', state).replace('{n}', s.aktif).replace('{k}', s.kuota > 0 ? s.kuota : t('quotaNone')));
+  if (document.activeElement !== $('regQuota')) $('regQuota').value = s.kuota;
+}
+
+async function adminSetRegistration(status) {
+  const st = status || (REG_ADMIN ? REG_ADMIN.manual : 'BUKA');
+  ['btnRegOpen', 'btnRegClose', 'btnQuotaSave'].forEach(id => setBusy(id, true));
+  try {
+    const r = await api('adminSetRegistration', TOKEN, { status: st, kuota: $('regQuota').value });
+    message(r.message); await loadData();
+  } catch (e) { message(e.message, true); }
+  ['btnRegOpen', 'btnRegClose', 'btnQuotaSave'].forEach(id => setBusy(id, false));
+}
+
+async function logout() {
+  try { await api('logoutUser', TOKEN); } catch (e) {}
+  TOKEN = ''; USER = null; FEEDBACK = [];
+  try { sessionStorage.removeItem('portalToken'); } catch (e) {}
+  try { await loadData(); } catch (e) { refreshAccountUi(); renderAll(); }
+  showSection('home');
+}
+
+/* ================= DATA ================= */
+async function loadData() {
+  const d = await api('getPortalData', TOKEN);
+  USER = d.user || null;
+  DIR_LOCKED = !!d.direktoriTerhad && !USER;
+  if (!USER && TOKEN) { TOKEN = ''; try { sessionStorage.removeItem('portalToken'); } catch (e) {} }
+  LOCATIONS = d.locations || []; FEEDBACK = d.feedback || [];
+  ACCESS = d.access || { semua: false, koordinat: false };
+  STATS = d.statistik || [];
+  REG = d.pendaftaran || { buka: true, sebab: '' }; REG_ADMIN = d.pendaftaranAdmin || null;
+  JENIS_LIST = d.jenisSenarai || []; JENIS_REKREASI = d.jenisRekreasi || []; JENIS_ADMIN = d.jenisAdmin || [];
+  ALL_DISTRICTS = d.daerah || [];
+  ALL_TYPES = d.jenis || [];
+  ALL_YEARS = Array.from(new Set(LOCATIONS.map(x => x.tahun).filter(Boolean))).sort();
+  populateFilters(); refreshAccountUi(); renderAll();
+}
+
+function opts(first, list, keep) {
+  return '<option value="">' + esc(first) + '</option>' + list.map(x => '<option value="' + esc(x) + '"' + (x === keep ? ' selected' : '') + '>' + esc(x) + '</option>').join('');
+}
+function populateFilters() {
+  const dd = $('dashDistrict').value, dy = $('dashYear').value, fd = $('filterDistrict').value, ft = $('filterType').value, fr = $('feedbackReef').value;
+  $('dashDistrict').innerHTML = opts(t('optAllDistricts'), ALL_DISTRICTS, dd);
+  $('dashYear').innerHTML = opts(t('optAllYears'), ALL_YEARS, dy);
+  $('filterDistrict').innerHTML = opts(t('optAllDistricts'), ALL_DISTRICTS, fd);
+  $('filterType').innerHTML = opts(t('optAllTypes'), ALL_TYPES, ft);
+  $('feedbackReef').innerHTML = '<option value="">' + esc(t('optSelectReef')) + '</option>' +
+    LOCATIONS.map(x => '<option value="' + esc(x.id) + '"' + (x.id === fr ? ' selected' : '') + '>' + esc(x.nama) + ' (' + esc(x.daerah) + ')</option>').join('');
+  const at = $('admType').value;
+  $('admType').innerHTML = '<option value=""></option>' + JENIS_LIST.map(x => '<option value="' + esc(x) + '"' + (x === at ? ' selected' : '') + '>' + esc(x) + '</option>').join('');
+}
+function syncAdminCategory() {
+  const v = $('admType').value;
+  $('admCategory').value = v ? (JENIS_REKREASI.indexOf(v) > -1 ? 'Rekreasi' : 'Konservasi') : '';
+}
+
+function renderAll() { updateDashboardVisuals(); renderDirectory(); renderMyFeedback(); renderAdminFeedback(); renderJenisAdmin(); applyRegState(); renderRegAdmin(); }
+
+/* ================= DASHBOARD ================= */
+function dashFiltered() {
+  const d = $('dashDistrict').value, y = $('dashYear').value;
+  return LOCATIONS.filter(x => (!d || x.daerah === d) && (!y || x.tahun === y));
+}
+function resetDashFilters() { $('dashDistrict').value = ''; $('dashYear').value = ''; updateDashboardVisuals(); }
+
+function groupSum(list, keyFn) {
+  const m = {};
+  list.forEach(x => { const k = keyFn(x) || '-'; m[k] = (m[k] || 0) + toNum(x.unit); });
+  return m;
+}
+
+function updateDashboardVisuals() {
+  const list = dashFiltered();
+  $('accessNote').textContent = (ACCESS.semua ? t('accessAll') : t('accessRestricted')) + (DIR_LOCKED ? ' ' + t('dirLoginHint') : '');
+  $('statLocations').textContent = fmt(list.length);
+  $('statUnits').textContent = fmt(list.reduce((a, x) => a + toNum(x.unit), 0));
+  $('statArea').textContent = fmt(list.reduce((a, x) => a + toNum(x.keluasan), 0));
+  $('statDistricts').textContent = fmt(new Set(list.map(x => x.daerah).filter(Boolean)).size);
+  $('dashFilterSummary').textContent = t('showingRecords').replace('{n}', list.length).replace('{total}', LOCATIONS.length);
+  renderCharts(list); renderFeedbackCharts(list); renderMap(list);
+}
+
+function renderCharts(list) {
+  if (typeof Chart === 'undefined') return;
+  const byDist = groupSum(list, x => x.daerah);
+  const dKeys = Object.keys(byDist).sort((a, b) => byDist[b] - byDist[a]);
+  const byType = groupSum(list, x => x.jenis), tKeys = Object.keys(byType);
+  const byYear = groupSum(list, x => x.tahun), yKeys = Object.keys(byYear).sort();
+
+  if (CHART_DIST) CHART_DIST.destroy();
+  CHART_DIST = new Chart($('chartDistrict'), {
+    type: 'bar',
+    data: { labels: dKeys, datasets: [{ label: t('dsUnits'), data: dKeys.map(k => byDist[k]), backgroundColor: '#125488', borderRadius: 4 }] },
+    options: { indexAxis: 'y', responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } } }
+  });
+
+  if (CHART_TYPE) CHART_TYPE.destroy();
+  CHART_TYPE = new Chart($('chartType'), {
+    type: 'doughnut',
+    data: { labels: tKeys, datasets: [{ data: tKeys.map(k => byType[k]), backgroundColor: tKeys.map((k, i) => typeColor(k, i)) }] },
+    options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'bottom' } } }
+  });
+
+  if (CHART_YEAR) CHART_YEAR.destroy();
+  CHART_YEAR = new Chart($('chartYear'), {
+    type: 'line',
+    data: { labels: yKeys, datasets: [{ label: t('dsUnits'), data: yKeys.map(k => byYear[k]), borderColor: '#0d9488', backgroundColor: 'rgba(13,148,136,0.15)', fill: true, tension: 0.3 }] },
+    options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } } }
+  });
+}
+
+function renderFeedbackCharts(list) {
+  if (typeof Chart === 'undefined') return;
+  const byId = {}; list.forEach(x => { byId[x.id] = x; });
+  const rows = STATS.filter(s => byId[s.id]);
+  const byReef = {};
+  rows.forEach(s => {
+    const o = byReef[s.id] || (byReef[s.id] = { nama: byId[s.id].nama, laporan: 0, berat: 0 });
+    o.laporan += s.laporan; o.berat += s.berat;
+  });
+  const arr = Object.keys(byReef).map(k => byReef[k]);
+  const fav = arr.slice().sort((a, b) => b.laporan - a.laporan).slice(0, 10);
+  const wt = arr.filter(o => o.berat > 0).sort((a, b) => b.berat - a.berat).slice(0, 10);
+  const byMonth = {};
+  rows.forEach(s => { if (s.bulan) byMonth[s.bulan] = (byMonth[s.bulan] || 0) + s.berat; });
+  const months = Object.keys(byMonth).sort().slice(-12);
+
+  const totalN = arr.reduce((a, o) => a + o.laporan, 0), totalKg = arr.reduce((a, o) => a + o.berat, 0);
+  $('fbStatSummary').textContent = totalN ? t('statSummary').replace('{n}', fmt(totalN)).replace('{kg}', fmt(Math.round(totalKg * 10) / 10)) : '';
+
+  [['favEmpty', 'chartFav', fav.length], ['wtEmpty', 'chartWeight', wt.length], ['monthEmpty', 'chartMonth', months.length]].forEach(([e, c, n]) => {
+    $(e).classList.toggle('hidden', n > 0);
+    $(c).parentElement.classList.toggle('hidden', n === 0);
+  });
+
+  if (CHART_FAV) CHART_FAV.destroy();
+  CHART_FAV = new Chart($('chartFav'), {
+    type: 'bar',
+    data: { labels: fav.map(o => o.nama), datasets: [{ label: t('dsReports'), data: fav.map(o => o.laporan), backgroundColor: '#0d9488', borderRadius: 4 }] },
+    options: { indexAxis: 'y', responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { x: { ticks: { precision: 0 } } } }
+  });
+
+  if (CHART_WT) CHART_WT.destroy();
+  CHART_WT = new Chart($('chartWeight'), {
+    type: 'bar',
+    data: { labels: wt.map(o => o.nama), datasets: [{ label: t('dsWeight'), data: wt.map(o => Math.round(o.berat * 10) / 10), backgroundColor: '#d97706', borderRadius: 4 }] },
+    options: { indexAxis: 'y', responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } } }
+  });
+
+  if (CHART_MONTH) CHART_MONTH.destroy();
+  CHART_MONTH = new Chart($('chartMonth'), {
+    type: 'bar',
+    data: { labels: months, datasets: [{ label: t('dsWeight'), data: months.map(m => Math.round(byMonth[m] * 10) / 10), backgroundColor: '#125488', borderRadius: 4 }] },
+    options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } } }
+  });
+}
+
+function renderMap(list) {
+  if (typeof L === 'undefined') return;
+  if (!MAP) {
+    MAP = L.map('map').setView([2.6, 112.8], 7);
+    const street = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 18, attribution: '© OpenStreetMap' }).addTo(MAP);
+    const sat = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', { maxZoom: 18, attribution: 'Tiles © Esri' });
+    L.control.layers({ [t('layerStreet')]: street, [t('layerSat')]: sat }).addTo(MAP);
+    MARKER_LAYER = L.layerGroup().addTo(MAP);
+  }
+  MARKER_LAYER.clearLayers();
+  const typeIdx = {}; ALL_TYPES.forEach((x, i) => typeIdx[x] = i);
+  list.filter(x => x.lat != null).forEach(x => {
+    const color = typeColor(x.jenis, typeIdx[x.jenis]);
+    const img = safeUrl(x.gambar);
+    const popup = '<strong>' + esc(x.nama) + '</strong><br>' + esc(x.jenis) + ' · ' + esc(x.daerah) +
+      (img ? '<br><img class="popup-img" src="' + esc(img) + '" alt="">' : '') +
+      '<br>' + esc(t('thYear')) + ': ' + esc(x.tahun || '-') + ' · ' + esc(t('thUnit')) + ': ' + esc(x.unit || '-') +
+      '<br>' + esc(fmtDMM(x.lat, true) + ', ' + fmtDMM(x.lng, false)) +
+      '<br><a href="#" onclick="goFeedback(\'' + esc(x.id) + '\');return false">' + esc(t('sendFeedbackHere')) + '</a>';
+    L.circleMarker([x.lat, x.lng], { radius: 8, color: '#fff', weight: 2, fillColor: color, fillOpacity: 0.95 }).bindPopup(popup).addTo(MARKER_LAYER);
+  });
+  const pts = list.filter(x => x.lat != null);
+  if (pts.length) MAP.fitBounds(L.latLngBounds(pts.map(x => [x.lat, x.lng])).pad(0.2), { maxZoom: 11 });
+  const types = Array.from(new Set(list.map(x => x.jenis).filter(Boolean)));
+  $('legend').innerHTML = types.map(k => '<span><span class="dot" style="background:' + typeColor(k, typeIdx[k]) + '"></span>' + esc(k) + '</span>').join('');
+}
+
+function goFeedback(id) {
+  showSection('feedback');
+  if (USER) { $('feedbackReef').value = id; autofillReefCoords(); }
+  else message(t('loginRequired'), true);
+}
+
+/* ================= DIREKTORI ================= */
+function renderDirectory() {
+  if (DIR_LOCKED) { $('directoryRows').innerHTML = ''; return; }
+  const q = $('searchText').value.trim().toLowerCase(), d = $('filterDistrict').value, ty = $('filterType').value;
+  const list = LOCATIONS.filter(x => (!d || x.daerah === d) && (!ty || x.jenis === ty) && (!q || (x.nama + ' ' + x.keterangan).toLowerCase().includes(q)));
+  $('directoryRows').innerHTML = list.length ? list.map(x =>
+    '<tr><td><strong>' + esc(x.nama) + '</strong></td><td>' + esc(x.daerah) + '</td><td>' + esc(x.jenis) + '</td><td>' + esc(x.tahun) + '</td><td>' + esc(x.unit) +
+    (x.lat == null
+      ? '</td><td colspan="2" class="muted">' + esc(t('coordRestricted')) + '</td></tr>'
+      : '</td><td>' + esc(fmtDMM(x.lat, true) + ', ' + fmtDMM(x.lng, false)) + '<br><span class="muted">' + x.lat.toFixed(5) + ', ' + x.lng.toFixed(5) + '</span></td><td><a class="thumb-link" target="_blank" rel="noopener" href="https://www.google.com/maps?q=' + x.lat + ',' + x.lng + '">' + esc(t('linkMap')) + '</a></td></tr>')
+  ).join('') : '<tr><td colspan="7" class="muted">' + esc(t('noRecords')) + '</td></tr>';
+}
+
+/* ================= MAKLUM BALAS ================= */
+function autofillReefCoords() {
+  const r = LOCATIONS.find(x => x.id === $('feedbackReef').value);
+  if (r && r.lat != null) { $('feedbackLat').value = fmtDMM(r.lat, true); $('feedbackLng').value = fmtDMM(r.lng, false); coordHint('feedbackLat','feedbackLatHint',true); coordHint('feedbackLng','feedbackLngHint',false); }
+}
+
+async function submitFeedback() {
+  if (!USER) return message(t('loginRequired'), true);
+  setBusy('btnFbSubmit', true);
+  try {
+    const imageData = await readImage('feedbackImage');
+    const r = await api('saveFeedback', TOKEN, {
+      idTukun: $('feedbackReef').value, jenis: $('feedbackType').value,
+      tarikhMaklumBalas: $('feedbackDate').value, berat: $('feedbackWeight').value,
+      keterangan: $('feedbackText').value, lat: $('feedbackLat').value, lng: $('feedbackLng').value, imageData: imageData
+    });
+    message(r.message);
+    ['feedbackDate','feedbackWeight','feedbackText','feedbackLat','feedbackLng','feedbackImage'].forEach(id => $(id).value = '');
+    $('feedbackReef').value = ''; $('feedbackPreview').style.display = 'none'; $('feedbackLatHint').textContent = ''; $('feedbackLngHint').textContent = '';
+    await loadData();
+  } catch (e) { message(e.message, true); }
+  setBusy('btnFbSubmit', false);
+}
+
+function pill(s) { return '<span class="pill status-' + esc(s) + '">' + esc(s) + '</span>'; }
+function imgLink(u) { u = safeUrl(u); return u ? '<br><a class="thumb-link" href="' + esc(u) + '" target="_blank" rel="noopener">' + esc(t('viewImg')) + '</a>' : ''; }
+
+function renderMyFeedback() {
+  if (!USER) { $('myFeedbackRows').innerHTML = ''; return; }
+  const mine = FEEDBACK.filter(f => !f.emel || f.emel.toLowerCase() === USER.emel.toLowerCase());
+  $('myFeedbackRows').innerHTML = mine.length ? mine.map(f =>
+    '<tr><td>' + esc(f.tarikh) + '</td><td>' + esc(f.tarikhMaklumBalas) + '</td><td>' + esc(f.lokasi) + '</td><td>' + esc(f.jenis) + '</td><td>' + esc(f.berat) +
+    '</td><td>' + esc(f.keterangan) + imgLink(f.gambar) + '</td><td>' + pill(f.status) + '</td><td>' + esc(f.catatan) + '</td></tr>'
+  ).join('') : '<tr><td colspan="8" class="muted">' + esc(t('noRecords')) + '</td></tr>';
+}
+
+/* ================= ADMIN ================= */
+async function adminAddReef() {
+  setBusy('btnAdmSave', true);
+  try {
+    const imageData = await readImage('admImage');
+    const r = await api('adminAddTukun', TOKEN, {
+      nama: $('admName').value, daerah: $('admDistrict').value, jenis: $('admType').value, kategori: $('admCategory').value,
+      tahun: $('admYear').value, unit: $('admUnits').value, lat: $('admLat').value, lng: $('admLng').value,
+      keluasan: $('admArea').value, tarikh: $('admDate').value, kos: $('admCost').value, keterangan: $('admDesc').value, imageData: imageData
+    });
+    message(r.message);
+    ['admName','admDistrict','admType','admCategory','admYear','admUnits','admLat','admLng','admArea','admDate','admCost','admDesc','admImage'].forEach(id => $(id).value = '');
+    $('admPreview').style.display = 'none'; $('admLatHint').textContent = ''; $('admLngHint').textContent = '';
+    await loadData();
+  } catch (e) { message(e.message, true); }
+  setBusy('btnAdmSave', false);
+}
+
+async function adminAddJenis() {
+  setBusy('btnJenisAdd', true);
+  try {
+    const r = await api('adminAddJenis', TOKEN, { jenis: $('newJenis').value, kategori: $('newJenisKat').value });
+    message(r.message); $('newJenis').value = '';
+    await loadData();
+  } catch (e) { message(e.message, true); }
+  setBusy('btnJenisAdd', false);
+}
+
+function renderJenisAdmin() {
+  if (!USER || USER.peranan !== 'ADMIN') { $('jenisAdminRows').innerHTML = ''; return; }
+  $('jenisAdminRows').innerHTML = JENIS_ADMIN.map((j, i) =>
+    '<tr><td><strong>' + esc(j.jenis) + '</strong></td>' +
+    '<td><select id="jk-' + i + '"><option' + (j.kategori === 'Rekreasi' ? ' selected' : '') + '>Rekreasi</option><option' + (j.kategori === 'Konservasi' ? ' selected' : '') + '>Konservasi</option></select></td>' +
+    '<td><select id="js-' + i + '"><option' + (j.status === 'AKTIF' ? ' selected' : '') + '>AKTIF</option><option' + (j.status !== 'AKTIF' ? ' selected' : '') + '>TIDAK AKTIF</option></select></td>' +
+    '<td><button onclick="adminUpdateJenis(' + i + ',this)">' + esc(t('btnSave')) + '</button></td></tr>'
+  ).join('');
+}
+
+async function adminUpdateJenis(i, btn) {
+  btn.disabled = true;
+  try {
+    const r = await api('adminUpdateJenis', TOKEN, { jenis: JENIS_ADMIN[i].jenis, kategori: $('jk-' + i).value, status: $('js-' + i).value });
+    message(r.message); await loadData();
+  } catch (e) { message(e.message, true); }
+  btn.disabled = false;
+}
+
+async function adminSetRole() {
+  setBusy('btnRoleSave', true);
+  try {
+    const r = await api('adminSetRole', TOKEN, { emel: $('roleEmail').value, peranan: $('roleValue').value });
+    message(r.message); $('roleEmail').value = '';
+  } catch (e) { message(e.message, true); }
+  setBusy('btnRoleSave', false);
+}
+
+function renderAdminFeedback() {
+  if (!USER || USER.peranan !== 'ADMIN') { $('adminFeedbackRows').innerHTML = ''; return; }
+  $('adminFeedbackRows').innerHTML = FEEDBACK.length ? FEEDBACK.map(f =>
+    '<tr><td>' + esc(f.tarikh) + '</td><td>' + esc(f.pengguna) + '<br><span class="muted">' + esc(f.emel) + '</span></td><td>' + esc(f.lokasi) + '</td>' +
+    '<td><strong>' + esc(f.jenis) + '</strong>' + (f.berat !== '' ? ' · ' + esc(f.berat) + ' kg' : '') + '<br>' + esc(f.keterangan) + imgLink(f.gambar) + '</td>' +
+    '<td><select id="st-' + esc(f.id) + '">' + STATUSES.map(s => '<option' + (s === f.status ? ' selected' : '') + '>' + s + '</option>').join('') + '</select></td>' +
+    '<td><input id="nt-' + esc(f.id) + '" value="' + esc(f.catatan) + '"></td>' +
+    '<td><button onclick="adminSaveFeedback(\'' + esc(f.id) + '\',this)">' + esc(t('btnSave')) + '</button></td></tr>'
+  ).join('') : '<tr><td colspan="7" class="muted">' + esc(t('noRecords')) + '</td></tr>';
+}
+
+async function adminSaveFeedback(id, btn) {
+  btn.disabled = true;
+  try {
+    const r = await api('adminUpdateFeedback', TOKEN, { id: id, status: $('st-' + id).value, catatan: $('nt-' + id).value });
+    message(r.message); await loadData();
+  } catch (e) { message(e.message, true); }
+  btn.disabled = false;
+}
+
+/* ================= MULA ================= */
+(async function init() {
+  applyI18n();
+  try { await loadData(); } catch (e) { message(t('geoFail'), true); }
+  if (START_VIEW === 'feedback') showSection('feedback');
+})();
+</script>
 </body>
 </html>
