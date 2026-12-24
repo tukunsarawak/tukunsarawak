@@ -16,7 +16,7 @@
     img{position:relative;width:220px;border-radius:32px;animation:muncul .8s 1.2s ease-out both,apung 1.5s 2s ease-in-out infinite}
     .ikan{position:fixed;left:0;bottom:22%;font-size:48px;transform:translateX(110vw);animation:renang 2.3s 1.2s linear both}
     .ikan.dua{bottom:75%;font-size:36px;animation-delay:1.6s}
-    #nota{position:fixed;bottom:16px;color:#fff}
+    #nota{position:fixed;bottom:16px;color:#fff;text-align:center}
     @keyframes naik{from{transform:translateY(100%)}to{transform:translateY(0)}}
     @keyframes muncul{from{opacity:0;transform:scale(.3)}to{opacity:1;transform:scale(1)}}
     @keyframes apung{50%{transform:translateY(-12px)}}
@@ -32,10 +32,10 @@
   <script>
     var URL_LAMAN = "https://script.google.com/macros/s/AKfycbwh0BrbnGCoqPgdW9Lx6OSZ1Kvn7djKtu9PJ5cUq7TPjaR7doAavmiwr42GUyEuPDpe/exec"; // GANTI dengan alamat laman anda
     var dariIkon = navigator.standalone || matchMedia("(display-mode: standalone)").matches;
-    if (dariIkon || location.hash !== "#pasang") {
+    if (dariIkon || location.search === "?app=1") {
       setTimeout(function(){ location.replace(URL_LAMAN); }, 3800);
     } else {
-      document.getElementById("nota").textContent = "Selamat Datang Ke Portal Tukun Tiruan Sarawak.";
+      document.getElementById("nota").innerHTML = 'Tekan ⋮ &gt; Add to Home screen &gt; Install<br><br><a style="color:#fff;font-size:20px" href="' + URL_LAMAN + '">Buka laman</a>';
     }
   </script>
 </body>
