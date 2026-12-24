@@ -10,15 +10,33 @@
   <meta name="apple-mobile-web-app-title" content="SAFIS">
   <link rel="apple-touch-icon" href="ikon.png">
   <link rel="icon" type="image/png" sizes="512x512" href="ikon.png">
+  <style>
+    body{margin:0;height:100vh;overflow:hidden;background:#fff;display:flex;align-items:center;justify-content:center;font-family:sans-serif}
+    .laut{position:fixed;inset:0;background:linear-gradient(#4fc3f7,#0277bd 50%,#01325a);animation:naik 1.2s ease-in-out both}
+    img{position:relative;width:220px;border-radius:32px;animation:muncul .8s 1.2s ease-out both,apung 1.5s 2s ease-in-out infinite}
+    .ikan{position:fixed;left:0;bottom:22%;font-size:48px;transform:translateX(110vw);animation:renang 2.3s 1.2s linear both}
+    .ikan.dua{bottom:75%;font-size:36px;animation-delay:1.6s}
+    #nota{position:fixed;bottom:16px;color:#fff}
+    @keyframes naik{from{transform:translateY(100%)}to{transform:translateY(0)}}
+    @keyframes muncul{from{opacity:0;transform:scale(.3)}to{opacity:1;transform:scale(1)}}
+    @keyframes apung{50%{transform:translateY(-12px)}}
+    @keyframes renang{from{transform:translateX(110vw)}to{transform:translateX(-80px)}}
+  </style>
 </head>
-<body style="font-family:sans-serif;text-align:center;padding:40px">
-  <img src="ikon.png" alt="SAFIS" width="200">
-  <p id="nota">Selamat Datang Ke Portal Tukun Tiruan Sarawak.</p>
+<body>
+  <div class="laut"></div>
+  <img src="ikon.png" alt="SAFIS">
+  <div class="ikan">🐠</div>
+  <div class="ikan dua">🐟</div>
+  <p id="nota"></p>
   <script>
     var URL_LAMAN = "https://script.google.com/macros/s/AKfycbwh0BrbnGCoqPgdW9Lx6OSZ1Kvn7djKtu9PJ5cUq7TPjaR7doAavmiwr42GUyEuPDpe/exec"; // GANTI dengan alamat laman anda
-    // Dibuka dari ikon (Android/iPhone) atau pautan biasa
     var dariIkon = navigator.standalone || matchMedia("(display-mode: standalone)").matches;
-    if (dariIkon || location.hash !== "#pasang") location.replace(URL_LAMAN);
+    if (dariIkon || location.hash !== "#pasang") {
+      setTimeout(function(){ location.replace(URL_LAMAN); }, 3800);
+    } else {
+      document.getElementById("nota").textContent = "Selamat Datang Ke Portal Tukun Tiruan Sarawak.";
+    }
   </script>
 </body>
 </html>
